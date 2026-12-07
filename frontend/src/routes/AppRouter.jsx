@@ -1,6 +1,9 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
+import { AuthProvider } from "../context/AuthContext";
+
 import Layout from "../components/layout/Layout";
+import ProtectedRoute from "../components/auth/ProtectedRoute";
 
 import Dashboard from "../pages/Dashboard/Dashboard";
 import Clientes from "../pages/Clientes/Clientes";
@@ -9,6 +12,7 @@ import Pedidos from "../pages/Pedidos/Pedidos";
 import Ruta from "../pages/Ruta/Ruta";
 import Reparto from "../pages/Reparto/Reparto";
 import Configuracion from "../pages/Configuracion/Configuracion";
+import Login from "../pages/Login/Login";
 
 export default function AppRouter() {
 
@@ -16,30 +20,91 @@ export default function AppRouter() {
 
         <BrowserRouter>
 
-            <Routes>
+            <AuthProvider>
 
-                <Route element={<Layout />}>
+                <Routes>
 
-                    <Route path="/" element={<Dashboard />} />
-
-                    <Route path="/clientes" element={<Clientes />} />
-
-                    <Route path="/productos" element={<Productos />} />
-
-                    <Route path="/pedidos" element={<Pedidos />} />
-
-                    <Route path="/ruta" element={<Ruta />} />
-
-                    <Route path="/reparto" element={<Reparto />} />
+                    {/* Acceso público */}
 
                     <Route
-                        path="/configuracion"
-                        element={<Configuracion />}
+                        path="/login"
+                        element={<Login />}
                     />
 
-                </Route>
+                    {/* Rutas que requieren autenticación */}
 
-            </Routes>
+                    <Route element={<ProtectedRoute />}>
+
+                        <Route element={<Layout />}>
+
+                            {/* Dashboard: todos los usuarios */}
+
+                            <Route
+                                path="/"
+                                element={<Dashboard />}
+                            />
+
+                            {/* Módulos de CAJERO */}
+
+                            <Route element={
+                                <ProtectedRoute roles={["CAJERO"]} />
+                            }>
+
+                                <Route
+                                    path="/clientes"
+                                    element={<Clientes />}
+                                />
+
+                                <Route
+                                    path="/productos"
+                                    element={<Productos />}
+                                />
+
+                                <Route
+                                    path="/pedidos"
+                                    element={<Pedidos />}
+                                />
+
+                            </Route>
+
+                            {/* Módulos de REPARTIDOR */}
+
+                            <Route element={
+                                <ProtectedRoute roles={["REPARTIDOR"]} />
+                            }>
+
+                                <Route
+                                    path="/ruta"
+                                    element={<Ruta />}
+                                />
+
+                                <Route
+                                    path="/reparto"
+                                    element={<Reparto />}
+                                />
+
+                            </Route>
+
+                            {/* Configuración: solo administrador */}
+
+                            <Route element={
+                                <ProtectedRoute roles={["ADMINISTRADOR"]} />
+                            }>
+
+                                <Route
+                                    path="/configuracion"
+                                    element={<Configuracion />}
+                                />
+
+                            </Route>
+
+                        </Route>
+
+                    </Route>
+
+                </Routes>
+
+            </AuthProvider>
 
         </BrowserRouter>
 

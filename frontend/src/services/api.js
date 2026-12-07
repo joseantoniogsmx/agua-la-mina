@@ -1,34 +1,37 @@
 const API_URL = "http://localhost:8080";
 
-
 async function request(url, options = {}) {
+
+    // Recuperar el token JWT de la sesión.
+    const token = localStorage.getItem("token");
+
+    // Preparar los encabezados de la petición.
+    const headers = {
+        "Content-Type": "application/json",
+
+        ...(token
+            ? { Authorization: `Bearer ${token}` }
+            : {}),
+
+        ...(options.headers || {})
+    };
 
     const response = await fetch(
         `${API_URL}${url}`,
         {
-            headers: {
-                "Content-Type": "application/json",
-                ...(options.headers || {})
-            },
-
-            ...options
+            ...options,
+            headers
         }
     );
 
-
     /*
-     * Leemos primero como texto.
-     *
-     * Esto permite manejar correctamente respuestas
-     * vacías o respuestas que no sean JSON válido.
+     * Leer la respuesta como texto.
      */
     const texto = await response.text();
-
 
     if (!response.ok) {
 
         let mensaje = `Error ${response.status}`;
-
 
         if (texto) {
 
@@ -38,6 +41,7 @@ async function request(url, options = {}) {
 
                 mensaje =
                     datos?.message ||
+                    datos?.mensaje ||
                     datos?.error ||
                     texto;
 
@@ -49,24 +53,19 @@ async function request(url, options = {}) {
 
         }
 
-
         throw new Error(mensaje);
 
     }
-
 
     /*
      * Respuesta sin contenido.
      */
     if (!texto) {
-
         return null;
-
     }
 
-
     /*
-     * Intentamos convertir la respuesta a JSON.
+     * Convertir la respuesta a JSON.
      */
     try {
 
@@ -87,49 +86,34 @@ async function request(url, options = {}) {
 
 }
 
-
 export function get(url) {
 
     return request(url);
 
 }
 
-
 export function post(url, data) {
 
-    return request(
-        url,
-        {
-            method: "POST",
-
-            body: JSON.stringify(data)
-        }
-    );
+    return request(url, {
+        method: "POST",
+        body: JSON.stringify(data)
+    });
 
 }
-
 
 export function put(url, data) {
 
-    return request(
-        url,
-        {
-            method: "PUT",
-
-            body: JSON.stringify(data)
-        }
-    );
+    return request(url, {
+        method: "PUT",
+        body: JSON.stringify(data)
+    });
 
 }
 
-
 export function del(url) {
 
-    return request(
-        url,
-        {
-            method: "DELETE"
-        }
-    );
+    return request(url, {
+        method: "DELETE"
+    });
 
 }

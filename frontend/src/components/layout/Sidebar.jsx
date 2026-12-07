@@ -3,6 +3,7 @@ import "./../../styles/layout/Sidebar.css";
 import logo from "../../assets/logo/logo.jpeg";
 
 import { NavLink } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 
 import {
     FaHome,
@@ -10,10 +11,71 @@ import {
     FaShoppingCart,
     FaTruck,
     FaCog,
-    FaTint
+    FaTint,
+    FaMapMarkerAlt
 } from "react-icons/fa";
 
 export default function Sidebar() {
+
+    const { tieneAcceso } = useAuth();
+
+    const menu = [
+
+        {
+            nombre: "Dashboard",
+            ruta: "/",
+            icono: <FaHome />,
+            roles: []
+        },
+
+        {
+            nombre: "Clientes",
+            ruta: "/clientes",
+            icono: <FaUsers />,
+            roles: ["CAJERO"]
+        },
+
+        {
+            nombre: "Productos",
+            ruta: "/productos",
+            icono: <FaTint />,
+            roles: ["CAJERO"]
+        },
+
+        {
+            nombre: "Pedidos",
+            ruta: "/pedidos",
+            icono: <FaShoppingCart />,
+            roles: ["CAJERO"]
+        },
+
+        {
+            nombre: "Ruta",
+            ruta: "/ruta",
+            icono: <FaTruck />,
+            roles: ["REPARTIDOR"]
+        },
+
+        {
+            nombre: "Reparto",
+            ruta: "/reparto",
+            icono: <FaMapMarkerAlt />,
+            roles: ["REPARTIDOR"]
+        },
+
+        {
+            nombre: "Configuración",
+            ruta: "/configuracion",
+            icono: <FaCog />,
+            roles: ["ADMINISTRADOR"]
+        }
+
+    ];
+
+    const menuVisible = menu.filter(opcion =>
+        opcion.roles.length === 0 ||
+        tieneAcceso(opcion.roles)
+    );
 
     return (
 
@@ -39,78 +101,26 @@ export default function Sidebar() {
 
             <nav className="sidebar-menu">
 
-                <NavLink
-                    to="/"
-                    end
-                    className={({ isActive }) =>
-                        isActive
-                            ? "sidebar-link active"
-                            : "sidebar-link"
-                    }
-                >
-                    <FaHome />
-                    <span>Dashboard</span>
-                </NavLink>
+                {menuVisible.map(opcion => (
 
-                <NavLink
-                    to="/clientes"
-                    className={({ isActive }) =>
-                        isActive
-                            ? "sidebar-link active"
-                            : "sidebar-link"
-                    }
-                >
-                    <FaUsers />
-                    <span>Clientes</span>
-                </NavLink>
+                    <NavLink
+                        key={opcion.ruta}
+                        to={opcion.ruta}
+                        end={opcion.ruta === "/"}
+                        className={({ isActive }) =>
+                            isActive
+                                ? "sidebar-link active"
+                                : "sidebar-link"
+                        }
+                    >
 
-                <NavLink
-                    to="/productos"
-                    className={({ isActive }) =>
-                        isActive
-                            ? "sidebar-link active"
-                            : "sidebar-link"
-                    }
-                >
-                    <FaTint />
-                    <span>Productos</span>
-                </NavLink>
+                        {opcion.icono}
 
-                <NavLink
-                    to="/pedidos"
-                    className={({ isActive }) =>
-                        isActive
-                            ? "sidebar-link active"
-                            : "sidebar-link"
-                    }
-                >
-                    <FaShoppingCart />
-                    <span>Pedidos</span>
-                </NavLink>
+                        <span>{opcion.nombre}</span>
 
-                <NavLink
-                    to="/ruta"
-                    className={({ isActive }) =>
-                        isActive
-                            ? "sidebar-link active"
-                            : "sidebar-link"
-                    }
-                >
-                    <FaTruck />
-                    <span>Ruta</span>
-                </NavLink>
+                    </NavLink>
 
-                <NavLink
-                    to="/configuracion"
-                    className={({ isActive }) =>
-                        isActive
-                            ? "sidebar-link active"
-                            : "sidebar-link"
-                    }
-                >
-                    <FaCog />
-                    <span>Configuración</span>
-                </NavLink>
+                ))}
 
             </nav>
 
