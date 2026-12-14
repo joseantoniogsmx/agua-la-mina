@@ -18,4 +18,6 @@ public interface EnvioRepository
 
     List<Envio> findAllByOrderByFechaDesc();
 
+    List<Envio> findByRepartidorIdOrderByFechaDesc(Integer repartidorId);
+
 }

@@ -563,3 +563,39 @@
         margin-left: 4px;
     }
 }
+
+/* Asignación del repartidor responsable del envío */
+.repartidor-asignacion {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 14px;
+    max-width: 360px;
+}
+
+.repartidor-asignacion label {
+    color: #555;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.repartidor-asignacion select {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    color: #222;
+    font: inherit;
+}
+
+.repartidor-asignacion select:disabled {
+    background: #f3f4f6;
+    cursor: not-allowed;
+}
+
+.repartidor-estado {
+    color: #526579;
+    font-size: 12px;
+}

@@ -45,6 +45,11 @@ public class Envio {
     private Long duracionMinutos;
 
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "repartidor_id")
+    private Usuario repartidor;
+
+
     @OneToMany(
             mappedBy = "envio",
             fetch = FetchType.LAZY
@@ -148,6 +153,16 @@ public class Envio {
 
     public void setDuracionMinutos(Long duracionMinutos) {
         this.duracionMinutos = duracionMinutos;
+    }
+
+
+    public Usuario getRepartidor() {
+        return repartidor;
+    }
+
+
+    public void setRepartidor(Usuario repartidor) {
+        this.repartidor = repartidor;
     }
 
 

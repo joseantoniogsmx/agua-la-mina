@@ -13,7 +13,9 @@ import {
 
 import {
     obtenerEnviosEnRuta,
-    obtenerEnvio
+    obtenerEnvio,
+    obtenerRepartidores,
+    asignarRepartidor
 } from "../../services/envioService";
 
 import {
@@ -119,6 +121,11 @@ export default function Reparto() {
 
     const [envios, setEnvios] = useState([]);
 
+    const [repartidores, setRepartidores] = useState([]);
+
+    const [guardandoRepartidor, setGuardandoRepartidor] =
+        useState(false);
+
     const [envioSeleccionado, setEnvioSeleccionado] =
         useState(null);
 
@@ -150,12 +157,20 @@ export default function Reparto() {
                 setCargando(true);
                 setError("");
 
-                const datos =
-                    await obtenerEnviosEnRuta();
+                const [datos, listaRepartidores] = await Promise.all([
+                    obtenerEnviosEnRuta(),
+                    obtenerRepartidores()
+                ]);
 
                 setEnvios(
                     Array.isArray(datos)
                         ? datos
+                        : []
+                );
+
+                setRepartidores(
+                    Array.isArray(listaRepartidores)
+                        ? listaRepartidores
                         : []
                 );
 
@@ -371,6 +386,41 @@ export default function Reparto() {
             setError(
                 "No fue posible cargar el detalle del envío."
             );
+        }
+    }
+
+
+    /*
+     * ==========================================================
+     * ASIGNAR REPARTIDOR AL ENVÍO
+     * ==========================================================
+     */
+
+    async function cambiarRepartidor(repartidorId) {
+
+        if (!envioSeleccionado || !repartidorId) {
+            return;
+        }
+
+        try {
+            setError("");
+            setGuardandoRepartidor(true);
+
+            const actualizado = await asignarRepartidor(
+                envioSeleccionado.id,
+                Number(repartidorId)
+            );
+
+            setEnvioSeleccionado(actualizado);
+            setEnvios(listaActual => listaActual.map(envio =>
+                envio.id === actualizado.id ? actualizado : envio
+            ));
+
+        } catch (err) {
+            console.error("Error al asignar repartidor:", err);
+            setError(err?.message || "No fue posible asignar el repartidor.");
+        } finally {
+            setGuardandoRepartidor(false);
         }
     }
 
@@ -1164,6 +1214,37 @@ export default function Reparto() {
                                         envioSeleccionado.folio
                                     }
                                 </h2>
+
+                                <div className="repartidor-asignacion">
+                                    <label htmlFor="repartidor-envio">
+                                        Repartidor responsable
+                                    </label>
+                                    <select
+                                        id="repartidor-envio"
+                                        value={envioSeleccionado.repartidorId ?? ""}
+                                        disabled={guardandoRepartidor || envioSeleccionado.estado === "COMPLETADO" || envioSeleccionado.estado === "CANCELADO"}
+                                        onChange={event => cambiarRepartidor(event.target.value)}
+                                    >
+                                        <option value="">
+                                            {repartidores.length === 0
+                                                ? "No hay repartidores activos"
+                                                : "Selecciona un repartidor"}
+                                        </option>
+                                        {repartidores.map(repartidor => (
+                                            <option key={repartidor.id} value={repartidor.id}>
+                                                {repartidor.nombre} ({repartidor.username})
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {guardandoRepartidor && (
+                                        <span className="repartidor-estado">Guardando asignación...</span>
+                                    )}
+                                    {!guardandoRepartidor && envioSeleccionado.repartidorNombre && (
+                                        <span className="repartidor-estado">
+                                            Responsable: {envioSeleccionado.repartidorNombre}
+                                        </span>
+                                    )}
+                                </div>
 
                             </div>
 

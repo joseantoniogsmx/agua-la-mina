@@ -1,0 +1,16 @@
+AGUA LA MINA - ASIGNACION DE REPARTIDORES
+
+1. Haz una copia de seguridad de tu proyecto actual.
+2. Extrae el contenido de este ZIP en la raiz del proyecto Agua La Mina, conservando las carpetas.
+3. Acepta reemplazar los archivos existentes. Se agrega RepartidorResponse.java.
+4. En PowerShell, desde la carpeta backend, ejecuta: .\mvnw.cmd spring-boot:run
+5. Hibernate debe actualizar la tabla envios y agregar la columna repartidor_id por spring.jpa.hibernate.ddl-auto=update.
+
+Endpoints nuevos (requieren JWT):
+GET /envios/repartidores
+PUT /envios/{id}/repartidor   cuerpo JSON: {"repartidorId": 3}
+GET /envios/repartidor/{repartidorId}
+
+La lista solo devuelve usuarios activos con el rol REPARTIDOR. No se exponen contrasenas. No se permite asignar a envios COMPLETADO o CANCELADO.
+
+NOTA: El entorno de preparacion no pudo descargar Maven Wrapper, por lo que no fue posible ejecutar la compilacion aqui. Debe validarse al iniciar el backend en tu equipo.

@@ -14,6 +14,8 @@ public class EnvioResponse {
     private LocalDateTime horaFin;
     private BigDecimal distanciaKm;
     private Long duracionMinutos;
+    private Integer repartidorId;
+    private String repartidorNombre;
     private List<PedidoResponse> pedidos;
 
     public EnvioResponse() {
@@ -81,6 +83,22 @@ public class EnvioResponse {
 
     public void setDuracionMinutos(Long duracionMinutos) {
         this.duracionMinutos = duracionMinutos;
+    }
+
+    public Integer getRepartidorId() {
+        return repartidorId;
+    }
+
+    public void setRepartidorId(Integer repartidorId) {
+        this.repartidorId = repartidorId;
+    }
+
+    public String getRepartidorNombre() {
+        return repartidorNombre;
+    }
+
+    public void setRepartidorNombre(String repartidorNombre) {
+        this.repartidorNombre = repartidorNombre;
     }
 
     public List<PedidoResponse> getPedidos() {

@@ -1,12 +1,14 @@
 package mx.agua.backend.controller;
 
 import mx.agua.backend.dto.response.EnvioResponse;
+import mx.agua.backend.dto.response.RepartidorResponse;
 import mx.agua.backend.model.EnvioEstado;
 import mx.agua.backend.service.EnvioService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/envios")
@@ -22,6 +24,39 @@ public class EnvioController {
 
     }
 
+
+    /** Lista los usuarios activos que pueden realizar repartos. */
+    @GetMapping("/repartidores")
+    public List<RepartidorResponse> listarRepartidores() {
+        return envioService.listarRepartidores();
+    }
+
+    /** Asigna un repartidor a un envío. */
+    @PutMapping("/{id}/repartidor")
+    public ResponseEntity<?> asignarRepartidor(
+            @PathVariable Integer id,
+            @RequestBody Map<String, Integer> body) {
+        try {
+            Integer repartidorId = body.get("repartidorId");
+            if (repartidorId == null) {
+                return ResponseEntity.badRequest().body("Debes indicar repartidorId.");
+            }
+            return ResponseEntity.ok(
+                    envioService.asignarRepartidor(id, repartidorId)
+            );
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            return ResponseEntity.badRequest().body(ex.getMessage());
+        } catch (RuntimeException ex) {
+            return ResponseEntity.status(404).body(ex.getMessage());
+        }
+    }
+
+    /** Consulta los envíos asignados a un repartidor. */
+    @GetMapping("/repartidor/{repartidorId}")
+    public List<EnvioResponse> listarPorRepartidor(
+            @PathVariable Integer repartidorId) {
+        return envioService.listarPorRepartidor(repartidorId);
+    }
 
     /**
      * Lista todos los envíos.

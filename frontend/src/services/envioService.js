@@ -1,4 +1,4 @@
-import { get } from "./api";
+import { get, put } from "./api";
 
 
 /**
@@ -29,4 +29,15 @@ export function obtenerEnvio(id) {
 
     return get(`/envios/${id}`);
 
+}
+
+
+/** Obtiene los usuarios activos que tienen el rol REPARTIDOR. */
+export function obtenerRepartidores() {
+    return get("/envios/repartidores");
+}
+
+/** Asigna un repartidor a un envío. */
+export function asignarRepartidor(envioId, repartidorId) {
+    return put(`/envios/${envioId}/repartidor`, { repartidorId });
 }
