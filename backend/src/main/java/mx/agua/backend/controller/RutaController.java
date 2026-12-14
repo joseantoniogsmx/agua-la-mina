@@ -6,6 +6,7 @@ import mx.agua.backend.model.Pedido;
 import mx.agua.backend.service.routing.RutaService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
 
 import java.util.HashMap;
 import java.util.List;
@@ -70,13 +71,18 @@ public class RutaController {
      */
     @PostMapping("/iniciar")
     public ResponseEntity<?> iniciarRuta(
-            @RequestBody IniciarRutaRequest request) {
+            @RequestBody IniciarRutaRequest request, Authentication auth) {
+
+        boolean autorizado = auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMINISTRADOR") || a.getAuthority().equals("ROLE_CAJERO"));
+        if (!autorizado) return ResponseEntity.status(403).body("Solo administración o caja puede iniciar rutas.");
 
         try {
 
             List<Pedido> pedidos =
                     rutaService.iniciarRuta(
-                            request.getPedidoIds()
+                            request.getPedidoIds(),
+                            request.getRepartidorId()
                     );
 
 

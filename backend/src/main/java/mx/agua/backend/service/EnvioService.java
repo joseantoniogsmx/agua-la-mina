@@ -47,7 +47,8 @@ public class EnvioService {
     public Envio crearEnvio(
             List<Pedido> pedidos,
             BigDecimal distanciaKm,
-            Long duracionMinutos) {
+            Long duracionMinutos,
+            Integer repartidorId) {
 
         if (pedidos == null
                 || pedidos.isEmpty()) {
@@ -69,6 +70,14 @@ public class EnvioService {
         envio.setEstado(
                 EnvioEstado.EN_RUTA
         );
+
+        Usuario repartidor = usuarioRepository.findById(repartidorId)
+                .orElseThrow(() -> new IllegalArgumentException("Selecciona un repartidor válido."));
+        if (!Boolean.TRUE.equals(repartidor.getActivo()) || repartidor.getRoles().stream()
+                .noneMatch(rol -> "REPARTIDOR".equalsIgnoreCase(rol.getNombre()))) {
+            throw new IllegalArgumentException("El usuario seleccionado no es un repartidor activo.");
+        }
+        envio.setRepartidor(repartidor);
 
 
         envio.setDistanciaKm(

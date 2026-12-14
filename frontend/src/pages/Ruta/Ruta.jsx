@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
 
 import { obtenerPedidos } from "../../services/pedidoService";
-import { post } from "../../services/api";
+import { get, post } from "../../services/api";
+import { useAuth } from "../../context/AuthContext";
 
 import "./Ruta.css";
 
 export default function Ruta() {
+
+    const { usuario } = useAuth();
+    const [repartidores, setRepartidores] = useState([]);
+    const [repartidorId, setRepartidorId] = useState("");
+    const puedeGenerar = usuario?.roles?.some(rol => ["ADMINISTRADOR", "CAJERO"].includes(rol));
 
     const [pedidos, setPedidos] = useState([]);
 
@@ -25,9 +31,21 @@ export default function Ruta() {
     useEffect(() => {
 
         cargarPedidos();
+        if (puedeGenerar) cargarRepartidores();
 
     }, []);
 
+
+
+    async function cargarRepartidores() {
+        try {
+            const lista = await get("/envios/repartidores");
+            setRepartidores(lista || []);
+        } catch (e) {
+            console.error("No fue posible cargar repartidores:", e);
+            setError("No fue posible cargar la lista de repartidores.");
+        }
+    }
 
     async function cargarPedidos() {
 
@@ -112,6 +130,7 @@ export default function Ruta() {
         setPedidosSeleccionados([]);
 
         setRuta(null);
+        setRepartidorId("");
 
     }
 
@@ -138,8 +157,7 @@ export default function Ruta() {
             const resultado = await post(
                 "/ruta/generar",
                 {
-                    pedidoIds:
-                        pedidosSeleccionados
+                    pedidoIds: pedidosSeleccionados
                 }
             );
 
@@ -169,10 +187,11 @@ export default function Ruta() {
 
     async function iniciarRuta() {
 
-        if (!ruta) {
+        if (!ruta) { return; }
 
+        if (!repartidorId) {
+            setError("Selecciona al repartidor responsable antes de iniciar la ruta.");
             return;
-
         }
 
 
@@ -198,8 +217,8 @@ export default function Ruta() {
             await post(
                 "/ruta/iniciar",
                 {
-                    pedidoIds:
-                        pedidosSeleccionados
+                    pedidoIds: pedidosSeleccionados,
+                    repartidorId: Number(repartidorId)
                 }
             );
 
@@ -210,6 +229,7 @@ export default function Ruta() {
             setRuta(null);
 
             setPedidosSeleccionados([]);
+            setRepartidorId("");
 
             await cargarPedidos();
 
@@ -789,6 +809,15 @@ export default function Ruta() {
                         </div>
 
 
+                        <div className="ruta-asignacion">
+                            <label htmlFor="repartidor-ruta">Repartidor responsable</label>
+                            <select id="repartidor-ruta" value={repartidorId} onChange={e => setRepartidorId(e.target.value)}>
+                                <option value="">Selecciona un repartidor</option>
+                                {repartidores.map(r => <option key={r.id} value={r.id}>{r.nombre} ({r.username})</option>)}
+                            </select>
+                            {repartidores.length === 0 && <small>No hay repartidores activos disponibles.</small>}
+                        </div>
+
                         <div className="ruta-propuesta-footer">
 
                             <button
@@ -823,7 +852,7 @@ export default function Ruta() {
                                 }
 
                                 disabled={
-                                    iniciando
+                                    iniciando || !repartidorId || repartidores.length === 0
                                 }
 
                             >

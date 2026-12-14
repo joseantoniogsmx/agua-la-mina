@@ -215,7 +215,11 @@ public class RutaService {
      * crea el envío correspondiente.
      */
     public List<Pedido> iniciarRuta(
-            List<Integer> pedidoIds) {
+            List<Integer> pedidoIds, Integer repartidorId) {
+
+        if (repartidorId == null) {
+            throw new IllegalArgumentException("Debes seleccionar al repartidor responsable.");
+        }
 
         List<Pedido> pedidos =
                 obtenerPedidosValidos(pedidoIds);
@@ -362,7 +366,8 @@ public class RutaService {
 
                         pedidos,
                         distanciaKm,
-                        duracionMinutos
+                        duracionMinutos,
+                        repartidorId
 
                 );
 

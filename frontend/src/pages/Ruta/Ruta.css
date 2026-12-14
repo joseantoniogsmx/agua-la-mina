@@ -902,3 +902,13 @@
     }
 
 }
+
+.ruta-asignacion {
+    display: grid;
+    gap: 8px;
+    padding: 18px 24px;
+    border-top: 1px solid #E5E7EB;
+}
+.ruta-asignacion label { color: #003B73; font-weight: 600; }
+.ruta-asignacion select { max-width: 440px; width: 100%; padding: 11px 12px; border: 1px solid #CBD5E1; border-radius: 8px; background: #fff; font: inherit; }
+.ruta-asignacion small { color: #B45309; }
