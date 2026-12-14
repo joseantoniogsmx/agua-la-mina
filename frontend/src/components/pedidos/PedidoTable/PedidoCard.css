@@ -626,3 +626,30 @@
     }
 
 }
+
+/* Indicador visible de que el pedido conserva observaciones */
+.pedido-info-notas-indicador {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: #8a4b08;
+    background: #fff7e6;
+    border: 1px solid #f5d08a;
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 12px;
+}
+
+.pedido-info-notas-indicador strong {
+    font-size: 12px;
+}
+
+.btn-expandir {
+    width: auto;
+    min-width: 44px;
+    padding: 0 12px;
+    gap: 6px;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 600;
+}

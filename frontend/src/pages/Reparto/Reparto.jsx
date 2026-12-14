@@ -1448,6 +1448,14 @@ export default function Reparto() {
                                                         </div>
 
 
+                                                        {pedido.notas?.trim() && (
+                                                            <div className="pedido-reparto-notas">
+                                                                <strong>✎ Indicaciones del pedido</strong>
+                                                                <p>{pedido.notas}</p>
+                                                            </div>
+                                                        )}
+
+
                                                         <div className="pedido-reparto-productos">
 
                                                             {pedido.detalles?.map(

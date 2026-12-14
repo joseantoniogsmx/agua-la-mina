@@ -599,3 +599,29 @@
     color: #526579;
     font-size: 12px;
 }
+
+
+/* Indicaciones capturadas al registrar cada pedido */
+.pedido-reparto-notas {
+    margin: 12px 0;
+    padding: 11px 13px;
+    border: 1px solid #f1d18a;
+    border-left: 4px solid #d99016;
+    border-radius: 9px;
+    background: #fff9eb;
+    color: #68430c;
+}
+
+.pedido-reparto-notas strong {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 13px;
+}
+
+.pedido-reparto-notas p {
+    margin: 0;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}

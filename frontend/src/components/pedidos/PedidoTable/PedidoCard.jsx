@@ -242,6 +242,14 @@ export default function PedidoCard({
                 </div>
 
 
+                {pedido.notas?.trim() && (
+                    <div className="pedido-info-notas-indicador" title="Este pedido contiene observaciones">
+                        <span>✎ Notas</span>
+                        <strong>Disponibles</strong>
+                    </div>
+                )}
+
+
                 {/* ==================================================
                     TOTAL
                 ================================================== */}
@@ -351,8 +359,10 @@ export default function PedidoCard({
 
                         {
                             expandido
-                                ? "▲"
-                                : "▼"
+                                ? "Ocultar detalle"
+                                : pedido.notas?.trim()
+                                    ? "Ver detalle y notas"
+                                    : "Ver detalle"
                         }
 
                     </button>
