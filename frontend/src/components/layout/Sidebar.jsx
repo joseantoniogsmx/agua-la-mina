@@ -64,7 +64,7 @@ export default function Sidebar() {
         },
 
         {
-            nombre: "Configuración",
+            nombre: "Usuarios",
             ruta: "/configuracion",
             icono: <FaCog />,
             roles: ["ADMINISTRADOR"]

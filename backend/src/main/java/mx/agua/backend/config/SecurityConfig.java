@@ -98,6 +98,8 @@ public class SecurityConfig {
                                         "/auth/**"
                                 ).permitAll()
 
+                                .requestMatchers("/usuarios/**").hasRole("ADMINISTRADOR")
+
                                 .anyRequest().authenticated()
                 )
 

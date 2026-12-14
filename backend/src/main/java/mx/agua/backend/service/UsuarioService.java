@@ -145,6 +145,43 @@ public class UsuarioService {
         usuarioRepository.save(usuario);
     }
 
+    @Transactional
+    public Usuario crearUsuarioConRoles(String nombre, String username, String password, java.util.Set<String> nombresRoles) {
+        Usuario usuario = crearUsuario(nombre, username, password);
+        actualizarRoles(usuario.getId(), nombresRoles);
+        return obtenerPorId(usuario.getId());
+    }
+
+    @Transactional
+    public Usuario actualizarRoles(Integer usuarioId, java.util.Set<String> nombresRoles) {
+        if (nombresRoles == null || nombresRoles.isEmpty()) throw new IllegalArgumentException("Selecciona al menos un rol.");
+        Usuario usuario = obtenerPorId(usuarioId);
+        java.util.Set<Rol> roles = new java.util.HashSet<>();
+        for (String nombre : nombresRoles) {
+            Rol rol = rolRepository.findByNombre(nombre.trim().toUpperCase())
+                .orElseThrow(() -> new IllegalArgumentException("Rol no válido: " + nombre));
+            roles.add(rol);
+        }
+        usuario.setRoles(roles);
+        return usuarioRepository.save(usuario);
+    }
+
+    @Transactional
+    public void actualizarDatos(Integer id, String nombre, String username, String password) {
+        Usuario usuario = obtenerPorId(id);
+        if (nombre == null || nombre.isBlank()) throw new IllegalArgumentException("El nombre es obligatorio.");
+        if (username == null || username.isBlank()) throw new IllegalArgumentException("El usuario es obligatorio.");
+        usuarioRepository.findByUsername(username.trim()).ifPresent(existente -> {
+            if (!existente.getId().equals(id)) throw new IllegalArgumentException("El nombre de usuario ya está registrado.");
+        });
+        usuario.setNombre(nombre.trim()); usuario.setUsername(username.trim());
+        if (password != null && !password.isBlank()) {
+            if (password.length() < 8) throw new IllegalArgumentException("La contraseña debe tener al menos 8 caracteres.");
+            usuario.setPassword(passwordEncoder.encode(password));
+        }
+        usuarioRepository.save(usuario);
+    }
+
     private void validarDatosUsuario(
             String nombre,
             String username,
