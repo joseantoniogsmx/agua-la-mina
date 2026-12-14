@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useAuth } from "../../context/AuthContext";
 
 import {
     useLocation
@@ -112,6 +113,8 @@ function formatearDireccion(cliente) {
 export default function Reparto() {
 
     const location = useLocation();
+    const { usuario } = useAuth();
+    const puedeAsignarRepartidores = usuario?.roles?.includes("ADMINISTRADOR") || usuario?.roles?.includes("CAJERO");
 
     const mapaRef = useRef(null);
     const mapaInstanceRef = useRef(null);
@@ -157,10 +160,9 @@ export default function Reparto() {
                 setCargando(true);
                 setError("");
 
-                const [datos, listaRepartidores] = await Promise.all([
-                    obtenerEnviosEnRuta(),
-                    obtenerRepartidores()
-                ]);
+                // El backend devuelve todos los envíos para administración,
+                // o únicamente los asignados al usuario autenticado si es repartidor.
+                const datos = await obtenerEnviosEnRuta();
 
                 setEnvios(
                     Array.isArray(datos)
@@ -168,11 +170,19 @@ export default function Reparto() {
                         : []
                 );
 
-                setRepartidores(
-                    Array.isArray(listaRepartidores)
-                        ? listaRepartidores
-                        : []
-                );
+                // Solo ADMINISTRADOR y CAJERO pueden consultar la lista
+                // de repartidores para asignar envíos. Un repartidor no necesita
+                // ese permiso para consultar sus propios envíos.
+                if (puedeAsignarRepartidores) {
+                    const listaRepartidores = await obtenerRepartidores();
+                    setRepartidores(
+                        Array.isArray(listaRepartidores)
+                            ? listaRepartidores
+                            : []
+                    );
+                } else {
+                    setRepartidores([]);
+                }
 
             } catch (err) {
 
@@ -194,7 +204,7 @@ export default function Reparto() {
 
         cargarEnvios();
 
-    }, []);
+    }, [puedeAsignarRepartidores]);
 
 
     /*
@@ -1216,30 +1226,34 @@ export default function Reparto() {
                                 </h2>
 
                                 <div className="repartidor-asignacion">
-                                    <label htmlFor="repartidor-envio">
-                                        Repartidor responsable
-                                    </label>
-                                    <select
-                                        id="repartidor-envio"
-                                        value={envioSeleccionado.repartidorId ?? ""}
-                                        disabled={guardandoRepartidor || envioSeleccionado.estado === "COMPLETADO" || envioSeleccionado.estado === "CANCELADO"}
-                                        onChange={event => cambiarRepartidor(event.target.value)}
-                                    >
-                                        <option value="">
-                                            {repartidores.length === 0
-                                                ? "No hay repartidores activos"
-                                                : "Selecciona un repartidor"}
-                                        </option>
-                                        {repartidores.map(repartidor => (
-                                            <option key={repartidor.id} value={repartidor.id}>
-                                                {repartidor.nombre} ({repartidor.username})
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {guardandoRepartidor && (
-                                        <span className="repartidor-estado">Guardando asignación...</span>
-                                    )}
-                                    {!guardandoRepartidor && envioSeleccionado.repartidorNombre && (
+                                    {puedeAsignarRepartidores ? (
+                                        <>
+                                            <label htmlFor="repartidor-envio">
+                                                Repartidor responsable
+                                            </label>
+                                            <select
+                                                id="repartidor-envio"
+                                                value={envioSeleccionado.repartidorId ?? ""}
+                                                disabled={guardandoRepartidor || envioSeleccionado.estado === "COMPLETADO" || envioSeleccionado.estado === "CANCELADO"}
+                                                onChange={event => cambiarRepartidor(event.target.value)}
+                                            >
+                                                <option value="">
+                                                    {repartidores.length === 0
+                                                        ? "No hay repartidores activos"
+                                                        : "Selecciona un repartidor"}
+                                                </option>
+                                                {repartidores.map(repartidor => (
+                                                    <option key={repartidor.id} value={repartidor.id}>
+                                                        {repartidor.nombre} ({repartidor.username})
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            {guardandoRepartidor && (
+                                                <span className="repartidor-estado">Guardando asignación...</span>
+                                            )}
+                                        </>
+                                    ) : null}
+                                    {envioSeleccionado.repartidorNombre && (
                                         <span className="repartidor-estado">
                                             Responsable: {envioSeleccionado.repartidorNombre}
                                         </span>
