@@ -76,7 +76,7 @@ export default function Pedidos() {
             );
 
             setProductos(
-                listaProductos
+                listaProductos.filter(producto => producto.activo !== false)
             );
 
             setClientes(

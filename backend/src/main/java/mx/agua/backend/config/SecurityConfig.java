@@ -3,6 +3,7 @@ package mx.agua.backend.config;
 
 import mx.agua.backend.security.JwtAuthenticationFilter;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -24,7 +25,6 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Value;
 
 @Configuration
 @EnableWebSecurity
@@ -46,7 +46,7 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    // Configuración CORS para permitir la comunicación con React
+    // Configuracion CORS para permitir la comunicacion con React
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
 
@@ -106,8 +106,34 @@ public class SecurityConfig {
                                         "/auth/**"
                                 ).permitAll()
 
-                                .requestMatchers("/usuarios/**").hasRole("ADMINISTRADOR")
+                                // Administracion de usuarios
+                                .requestMatchers(
+                                        "/usuarios/**"
+                                ).hasRole("ADMINISTRADOR")
 
+                                // Consulta de productos para usuarios autenticados
+                                .requestMatchers(
+                                        HttpMethod.GET, "/productos/**"
+                                ).authenticated()
+
+                                // Administracion de productos exclusiva del administrador
+                                .requestMatchers(
+                                        HttpMethod.POST, "/productos/**"
+                                ).hasRole("ADMINISTRADOR")
+
+                                .requestMatchers(
+                                        HttpMethod.PUT, "/productos/**"
+                                ).hasRole("ADMINISTRADOR")
+
+                                .requestMatchers(
+                                        HttpMethod.PATCH, "/productos/**"
+                                ).hasRole("ADMINISTRADOR")
+
+                                .requestMatchers(
+                                        HttpMethod.DELETE, "/productos/**"
+                                ).hasRole("ADMINISTRADOR")
+
+                                // Las demas rutas requieren autenticacion
                                 .anyRequest().authenticated()
                 )
 

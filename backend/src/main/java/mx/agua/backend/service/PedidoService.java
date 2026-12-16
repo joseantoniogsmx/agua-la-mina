@@ -120,6 +120,11 @@ public class PedidoService {
                                     )
                             );
 
+            if (Boolean.FALSE.equals(producto.getActivo())) {
+                throw new IllegalStateException(
+                        "El producto " + producto.getNombre() + " está desactivado y no puede agregarse a un pedido."
+                );
+            }
 
             BigDecimal subtotal =
                     producto.getPrecio()

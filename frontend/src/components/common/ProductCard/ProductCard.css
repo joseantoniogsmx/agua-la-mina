@@ -195,3 +195,7 @@
     background:#E5E7EB;
 
 }
+.product-card-inactivo { opacity: .78; }
+.estado-inactivo { color: #9A3412; }
+.estado-inactivo .punto { background: #F97316; }
+.producto-sin-imagen { font-size: 76px; }

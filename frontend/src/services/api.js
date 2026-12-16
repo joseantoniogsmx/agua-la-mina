@@ -117,3 +117,10 @@ export function del(url) {
     });
 
 }
+
+export function patch(url, data) {
+    return request(url, {
+        method: "PATCH",
+        body: JSON.stringify(data)
+    });
+}
