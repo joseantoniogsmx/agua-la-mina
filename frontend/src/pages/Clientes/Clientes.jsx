@@ -11,9 +11,13 @@ import ClienteForm from "../../components/clientes/ClienteForm/ClienteForm";
 import ConfirmDialog from "../../components/common/ConfirmDialog/ConfirmDialog";
 
 import "./Clientes.css";
+import { useAuth } from "../../context/AuthContext";
 
 export default function Clientes() {
 
+    const { usuario } = useAuth();
+    const esAdmin = usuario?.roles?.includes("ADMINISTRADOR");
+    const [eliminando, setEliminando] = useState(false);
     const [clientes, setClientes] = useState([]);
     const [busqueda, setBusqueda] = useState("");
     const [mostrarModal, setMostrarModal] = useState(false);
@@ -86,27 +90,20 @@ export default function Clientes() {
     }
 
     async function confirmarEliminar() {
-
+        if (!clienteEliminar || !esAdmin || eliminando) return;
         try {
-
+            setEliminando(true);
             await eliminarCliente(clienteEliminar.id);
-
             setMostrarEliminar(false);
             setClienteEliminar(null);
-
             await cargarClientes();
-
+            window.alert("La operación se realizó correctamente. Si el cliente tenía pedidos, se conservó su historial y quedó dado de baja.");
         } catch (error) {
-
             console.error(error);
-
-            alert(
-                error?.response?.data ||
-                "No fue posible eliminar el cliente."
-            );
-
+            window.alert(error.message || "No fue posible eliminar el cliente.");
+        } finally {
+            setEliminando(false);
         }
-
     }
 
     function cancelarEliminar() {
@@ -258,12 +255,14 @@ export default function Clientes() {
                                     ✏ Editar
                                 </button>
 
-                                <button
-                                    className="btn-danger"
-                                    onClick={() => solicitarEliminar(cliente)}
-                                >
-                                    🗑 Eliminar
-                                </button>
+                                {esAdmin && (
+                                    <button
+                                        className="btn-danger"
+                                        onClick={() => solicitarEliminar(cliente)}
+                                    >
+                                        🗑 Eliminar
+                                    </button>
+                                )}
 
                             </div>
 
@@ -307,7 +306,9 @@ export default function Clientes() {
 
                 onCancelar={cancelarEliminar}
 
-                onConfirmar={confirmarEliminar}
+                onAceptar={confirmarEliminar}
+                cargando={eliminando}
+                textoAceptar="Eliminar cliente"
 
             />
 

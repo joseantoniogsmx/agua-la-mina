@@ -88,6 +88,10 @@ public class Cliente {
     @Column(name = "fecha_registro")
     private LocalDateTime fechaRegistro;
 
+    @OneToMany(mappedBy = "cliente")
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private java.util.List<Pedido> pedidos = new java.util.ArrayList<>();
+
     public Cliente() {
     }
 

@@ -45,10 +45,12 @@ export default function ClienteForm({
     };
 
     const [cliente, setCliente] = useState(clienteVacio);
+    const [errores, setErrores] = useState([]);
 
     useEffect(() => {
 
         if (!abierto) return;
+        setErrores([]);
 
         if (clienteEditar) {
 
@@ -91,6 +93,11 @@ export default function ClienteForm({
     }, [clienteEditar, abierto]);
 
     function actualizar(campo, valor) {
+        setErrores(actual => actual.filter(error =>
+            !(error === "Nombre" && campo === "nombre") &&
+            !(error === "Teléfono" && campo === "telefono") &&
+            !(error === "Calle" && campo === "calle")
+        ));
 
         setCliente(actual => ({
             ...actual,
@@ -113,11 +120,20 @@ export default function ClienteForm({
     }
 
     async function guardar() {
+        const faltantes = [];
+        if (!cliente.nombre.trim()) faltantes.push("Nombre");
+        if (!cliente.telefono.trim()) faltantes.push("Teléfono");
+        if (!cliente.calle.trim()) faltantes.push("Calle");
 
-        console.log("Cliente enviado:", cliente);
+        setErrores(faltantes);
+        if (faltantes.length) return;
 
-        await onGuardar(cliente);
-
+        await onGuardar({
+            ...cliente,
+            nombre: cliente.nombre.trim(),
+            telefono: cliente.telefono.trim(),
+            calle: cliente.calle.trim()
+        });
     }
 
     if (!abierto) {
@@ -148,6 +164,14 @@ export default function ClienteForm({
                 </div>
 
                 <div className="cliente-form">
+
+                    {errores.length > 0 && (
+                        <div className="cliente-validacion" role="alert">
+                            <strong>No se puede guardar el cliente.</strong>
+                            <span>Completa los siguientes campos obligatorios:</span>
+                            <ul>{errores.map(campo => <li key={campo}>{campo}</li>)}</ul>
+                        </div>
+                    )}
 
                     <DatosCliente
                         cliente={cliente}
@@ -182,6 +206,7 @@ export default function ClienteForm({
 
                     <button
                         className="btn-primary"
+                        type="button"
                         onClick={guardar}
                     >
                         {cliente.id

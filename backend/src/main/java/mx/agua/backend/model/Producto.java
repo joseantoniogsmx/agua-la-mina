@@ -33,6 +33,7 @@ public class Producto {
 
     private Boolean activo;
 
+
     public Producto() {
     }
 
@@ -107,6 +108,7 @@ public class Producto {
     public void setOrdenVisual(Integer ordenVisual) {
         this.ordenVisual = ordenVisual;
     }
+
 
     public Boolean getActivo() {
         return activo;

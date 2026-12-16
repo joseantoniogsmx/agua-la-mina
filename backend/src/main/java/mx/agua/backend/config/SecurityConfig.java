@@ -133,6 +133,19 @@ public class SecurityConfig {
                                         HttpMethod.DELETE, "/productos/**"
                                 ).hasRole("ADMINISTRADOR")
 
+                                // Dashboard de operación para administración, caja y reparto.
+                                .requestMatchers(HttpMethod.GET, "/dashboard")
+                                .hasAnyRole("ADMINISTRADOR", "CAJERO", "REPARTIDOR")
+
+                                // La meta diaria solo puede modificarla administración.
+                                .requestMatchers(HttpMethod.PUT, "/dashboard/meta")
+                                .hasRole("ADMINISTRADOR")
+
+                                // Solo administración puede eliminar clientes
+                                .requestMatchers(
+                                        HttpMethod.DELETE, "/clientes/**"
+                                ).hasRole("ADMINISTRADOR")
+
                                 // Las demas rutas requieren autenticacion
                                 .anyRequest().authenticated()
                 )

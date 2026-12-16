@@ -3,6 +3,7 @@ package mx.agua.backend.controller;
 import mx.agua.backend.model.Cliente;
 import mx.agua.backend.service.ClienteService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -99,10 +100,10 @@ public class ClienteController {
             return ResponseEntity.noContent().build();
 
         } catch (RuntimeException ex) {
-
-            return ResponseEntity.status(404)
-                    .body(ex.getMessage());
-
+            String mensaje = ex.getMessage();
+            HttpStatus estado = "Cliente no encontrado".equals(mensaje)
+                    ? HttpStatus.NOT_FOUND : HttpStatus.CONFLICT;
+            return ResponseEntity.status(estado).body(mensaje);
         }
 
     }

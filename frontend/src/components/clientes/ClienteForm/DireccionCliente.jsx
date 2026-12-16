@@ -9,7 +9,7 @@ export default function DireccionCliente({ cliente, actualizar }) {
             <div className="cliente-grid">
 
                 <div className="campo">
-                    <label>Calle</label>
+                    <label>Calle *</label>
 
                     <input
                         type="text"

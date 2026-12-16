@@ -324,3 +324,12 @@
     }
 
 }
+.cliente-validacion {
+    padding: 14px 16px;
+    border: 1px solid #f0b45b;
+    border-left: 4px solid #d97706;
+    border-radius: 10px;
+    background: #fff8eb;
+    color: #713f12;
+}
+.cliente-validacion ul { margin: 8px 0 0; padding-left: 22px; }

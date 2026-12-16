@@ -31,3 +31,31 @@
     gap:24px;
 
 }
+.dashboard-section-title{color:#17466d;font-size:21px;margin:30px 0 16px}
+.sales-goal-card{background:#fff;border-radius:22px;padding:24px;margin:0 0 28px;box-shadow:0 8px 26px rgba(20,55,80,.08);border-top:6px solid #0f766e}
+.sales-goal-heading,.sales-goal-heading>div,.sales-goal-actions,.goal-config-form{display:flex;align-items:center;gap:14px}
+.sales-goal-heading{justify-content:space-between;gap:20px}
+.sales-goal-heading>div{min-width:0}
+.sales-goal-heading h2{margin:0 0 5px;color:#17466d;font-size:20px}
+.sales-goal-heading p{margin:0;color:#718096;font-size:13px}
+.sales-goal-heading>strong{font-size:32px;color:#064b7a;white-space:nowrap}
+.sales-goal-heading small{font-size:17px;color:#718096;font-weight:500}
+.sales-goal-icon{width:44px;height:44px;border-radius:14px;background:#e5f4f1;color:#0f766e;display:grid;place-items:center;font-size:21px;flex:none}
+.sales-goal-track{height:13px;background:#e8eef2;border-radius:20px;overflow:hidden;margin:24px 0 9px}
+.sales-goal-progress{height:100%;background:#159477;border-radius:20px;transition:width .35s ease}
+.sales-goal-footer{display:flex;justify-content:space-between;color:#667788;font-size:13px}
+.sales-goal-complete{border-top-color:#159447}
+.sales-goal-success{color:#137447;font-weight:700;margin:14px 0 0}
+.sales-goal-actions{justify-content:space-between;flex-wrap:wrap;margin-top:20px}
+.alarm-button,.goal-config-form button,.dashboard-error button{border:0;border-radius:10px;padding:10px 14px;background:#eaf2f7;color:#17466d;font-weight:700;cursor:pointer}
+.alarm-button.active{background:#e4f5ec;color:#137447}
+.goal-config-form{flex-wrap:wrap;gap:8px}
+.goal-config-form label{font-size:13px;color:#596b7b;font-weight:600}
+.goal-config-form input{width:100px;border:1px solid #cbd5df;border-radius:9px;padding:9px 10px;font:inherit}
+.goal-config-form button{background:#075985;color:white}
+.goal-config-form button:disabled{opacity:.6;cursor:wait}
+.goal-feedback{margin:12px 0 0;color:#526575;font-size:13px}
+.dashboard-error{padding:24px;background:#fff;border-left:5px solid #c2410c;border-radius:12px;color:#334155}
+.dashboard-error h2{margin-top:0;color:#9a3412}
+.dashboard-error button{background:#075985;color:white}
+@media(max-width:600px){.sales-goal-card{padding:18px}.sales-goal-heading{align-items:flex-start}.sales-goal-heading>strong{font-size:26px}.sales-goal-heading small{font-size:14px}.sales-goal-actions{align-items:stretch}.goal-config-form{width:100%}.goal-config-form input{flex:1;min-width:80px}}

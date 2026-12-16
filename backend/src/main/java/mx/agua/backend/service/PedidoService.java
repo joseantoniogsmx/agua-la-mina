@@ -97,6 +97,12 @@ public class PedidoService {
                         )
                 );
 
+        if (Boolean.FALSE.equals(cliente.getActivo())) {
+            throw new IllegalStateException(
+                    "El cliente está dado de baja y no puede recibir nuevos pedidos."
+            );
+        }
+
         Pedido pedido = new Pedido();
 
         pedido.setCliente(cliente);

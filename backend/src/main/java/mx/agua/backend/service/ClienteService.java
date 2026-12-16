@@ -18,7 +18,7 @@ public class ClienteService {
     }
 
     public List<Cliente> listar() {
-        return repository.findAll();
+        return repository.findByActivoTrueOrActivoIsNull();
     }
 
     public Optional<Cliente> buscarPorId(Integer id) {
@@ -96,22 +96,27 @@ public class ClienteService {
 
     public void eliminar(Integer id) {
 
-        if (!repository.existsById(id)) {
-            throw new RuntimeException("Cliente no encontrado");
+        Cliente cliente = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Cliente no encontrado"));
+
+        if (Boolean.FALSE.equals(cliente.getActivo())) {
+            throw new RuntimeException("El cliente ya está dado de baja.");
+        }
+
+        // Si existen pedidos asociados, se conserva el registro para proteger el historial.
+        if (repository.existsByIdAndPedidosIsNotEmpty(id)) {
+            cliente.setActivo(false);
+            repository.save(cliente);
+            return;
         }
 
         try {
-
-            repository.deleteById(id);
-
+            repository.delete(cliente);
         } catch (DataIntegrityViolationException ex) {
-
             throw new RuntimeException(
-                    "No se puede eliminar este cliente porque tiene pedidos registrados."
+                    "No se pudo eliminar el cliente porque tiene información relacionada."
             );
-
         }
-
     }
 
 }
