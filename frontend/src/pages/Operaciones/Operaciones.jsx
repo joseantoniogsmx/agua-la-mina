@@ -6,6 +6,7 @@ export default function Operaciones() {
     const [incidencias, setIncidencias] = useState([]);
     const [pedidosEliminados, setPedidosEliminados] = useState([]);
     const [pagosParciales, setPagosParciales] = useState(false);
+    const [metodosPago, setMetodosPago] = useState(["EFECTIVO"]);
     const [cargando, setCargando] = useState(true);
     const [guardando, setGuardando] = useState(false);
     const [error, setError] = useState("");
@@ -15,14 +16,16 @@ export default function Operaciones() {
         setCargando(true);
         setError("");
         try {
-            const [lista, configuracion, eliminados] = await Promise.all([
+            const [lista, configuracion, eliminados, metodos] = await Promise.all([
                 get("/incidencias"),
                 get("/operaciones/pagos-parciales"),
-                get("/pedidos/eliminados")
+                get("/pedidos/eliminados"),
+                get("/operaciones/metodos-pago")
             ]);
             setIncidencias(Array.isArray(lista) ? lista : []);
             setPedidosEliminados(Array.isArray(eliminados) ? eliminados : []);
             setPagosParciales(Boolean(configuracion?.habilitados));
+            setMetodosPago(Array.isArray(metodos?.metodos) && metodos.metodos.includes("EFECTIVO") ? metodos.metodos : ["EFECTIVO"]);
         } catch (err) {
             setError(err?.message || "No fue posible cargar la información operativa.");
         } finally {
@@ -50,6 +53,20 @@ export default function Operaciones() {
         }
     }
 
+    async function cambiarMetodoPago(metodo, habilitado) {
+        const nuevos = habilitado
+            ? [...new Set([...metodosPago, metodo])]
+            : metodosPago.filter(m => m !== metodo && m !== "EFECTIVO");
+        setGuardando(true); setMensaje(""); setError("");
+        try {
+            const resultado = await put("/operaciones/metodos-pago", { metodos: nuevos });
+            setMetodosPago(resultado?.metodos || ["EFECTIVO"]);
+            setMensaje("Métodos de pago actualizados. El efectivo permanece habilitado.");
+        } catch (err) {
+            setError(err?.message || "No fue posible actualizar los métodos de pago.");
+        } finally { setGuardando(false); }
+    }
+
     return (
         <main className="operaciones-page">
             <header className="operaciones-header">
@@ -61,6 +78,19 @@ export default function Operaciones() {
 
             {error && <div className="operaciones-alert error">{error}</div>}
             {mensaje && <div className="operaciones-alert success">{mensaje}</div>}
+
+            <section className="operaciones-panel">
+                <div>
+                    <h2>Métodos de pago aceptados</h2>
+                    <p>El efectivo está habilitado de forma predeterminada y no se puede desactivar. Solo el administrador puede habilitar o deshabilitar los demás métodos. Los métodos distintos del efectivo se registran en cobros y estadísticas, pero no modifican el saldo físico de caja.</p>
+                </div>
+                <div className="operaciones-payment-methods">
+                    <label><input type="checkbox" checked disabled /> Efectivo (predeterminado y obligatorio)</label>
+                    {[ ["TRANSFERENCIA", "Transferencia"], ["TARJETA", "Tarjeta"], ["OTRO", "Otro medio de pago"] ].map(([valor, etiqueta]) => (
+                        <label key={valor}><input type="checkbox" checked={metodosPago.includes(valor)} disabled={guardando || cargando} onChange={e => cambiarMetodoPago(valor, e.target.checked)} /> {etiqueta}</label>
+                    ))}
+                </div>
+            </section>
 
             <section className="operaciones-panel">
                 <div>

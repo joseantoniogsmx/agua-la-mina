@@ -108,6 +108,21 @@ public class OperacionPedidoController {
         return ResponseEntity.ok(Map.of("habilitados", operaciones.configurarPagosParciales(habilitados)));
     }
 
+    @GetMapping("/operaciones/metodos-pago")
+    public ResponseEntity<?> metodosPagoHabilitados() {
+        return ResponseEntity.ok(Map.of("metodos", operaciones.metodosPagoHabilitados()));
+    }
+
+    @PutMapping("/operaciones/metodos-pago")
+    public ResponseEntity<?> configurarMetodosPago(@RequestBody Map<String, List<String>> body, Authentication auth) {
+        if (!esAdministrador(auth)) return ResponseEntity.status(403).body("Solo el administrador puede habilitar o deshabilitar métodos de pago.");
+        try {
+            return ResponseEntity.ok(Map.of("metodos", operaciones.configurarMetodosPago(body.get("metodos"))));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(ex.getMessage());
+        }
+    }
+
     private boolean tieneRol(Authentication auth, String rol) {
         return auth != null && auth.getAuthorities().stream().anyMatch(a -> ("ROLE_" + rol).equalsIgnoreCase(a.getAuthority()));
     }

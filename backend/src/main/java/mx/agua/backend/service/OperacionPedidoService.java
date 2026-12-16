@@ -13,6 +13,8 @@ import java.util.List;
 @Service
 public class OperacionPedidoService {
     private static final String CLAVE_PAGOS_PARCIALES = "PAGOS_PARCIALES_HABILITADOS";
+    private static final String CLAVE_METODOS_PAGO = "METODOS_PAGO_HABILITADOS";
+    private static final List<String> METODOS_DISPONIBLES = List.of("EFECTIVO", "TRANSFERENCIA", "TARJETA", "OTRO");
 
     private final PedidoRepository pedidoRepository;
     private final UsuarioRepository usuarioRepository;
@@ -71,6 +73,10 @@ public class OperacionPedidoService {
         if (metodo == null || metodo.isBlank()) {
             throw new IllegalArgumentException("Selecciona el método de pago.");
         }
+        String metodoNormalizado = metodo.trim().toUpperCase();
+        if (!metodosPagoHabilitados().contains(metodoNormalizado)) {
+            throw new IllegalArgumentException("Ese método de pago no está habilitado por administración.");
+        }
         BigDecimal pagado = pagoRepository.totalPagado(pedidoId);
         BigDecimal saldo = pedido.getTotal().subtract(pagado);
         if (importe.compareTo(saldo) > 0) {
@@ -85,7 +91,7 @@ public class OperacionPedidoService {
         PagoPedido pago = new PagoPedido();
         pago.setPedido(pedido);
         pago.setImporte(importe);
-        pago.setMetodo(metodo.trim().toUpperCase());
+        pago.setMetodo(metodoNormalizado);
         pago.setRegistradoPor(usuario);
         return convertirPago(pagoRepository.save(pago));
     }
@@ -168,6 +174,36 @@ public class OperacionPedidoService {
                 .orElse(false);
     }
 
+
+
+    @Transactional(readOnly = true)
+    public List<String> metodosPagoHabilitados() {
+        return configuracionRepository.findById(CLAVE_METODOS_PAGO)
+                .map(Configuracion::getValor)
+                .filter(valor -> valor != null && !valor.isBlank())
+                .map(valor -> valor.lines().flatMap(linea -> java.util.Arrays.stream(linea.split(",")))
+                        .map(String::trim).filter(METODOS_DISPONIBLES::contains).distinct().toList())
+                .filter(metodos -> metodos.contains("EFECTIVO"))
+                .orElse(List.of("EFECTIVO"));
+    }
+
+    @Transactional
+    public List<String> configurarMetodosPago(List<String> metodos) {
+        if (metodos == null) throw new IllegalArgumentException("Debes indicar los métodos de pago habilitados.");
+        List<String> normalizados = metodos.stream().filter(java.util.Objects::nonNull)
+                .map(m -> m.trim().toUpperCase()).distinct().toList();
+        if (!normalizados.contains("EFECTIVO")) {
+            throw new IllegalArgumentException("El efectivo debe permanecer habilitado.");
+        }
+        if (!METODOS_DISPONIBLES.containsAll(normalizados)) {
+            throw new IllegalArgumentException("Se recibió un método de pago no reconocido.");
+        }
+        Configuracion setting = configuracionRepository.findById(CLAVE_METODOS_PAGO).orElseGet(Configuracion::new);
+        setting.setClave(CLAVE_METODOS_PAGO);
+        setting.setValor(String.join(",", normalizados));
+        configuracionRepository.save(setting);
+        return normalizados;
+    }
 
     @Transactional(readOnly = true)
     public boolean repartidorTienePedido(Integer pedidoId, String username) {

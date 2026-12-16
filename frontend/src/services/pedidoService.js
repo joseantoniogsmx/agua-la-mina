@@ -129,3 +129,9 @@ export async function obtenerIncidenciasPedido(id) {
 export async function obtenerConfiguracionPagosParciales() {
     return await get("/operaciones/pagos-parciales");
 }
+
+/** Consulta los métodos de pago que el administrador mantiene habilitados. */
+export async function obtenerMetodosPagoHabilitados() {
+    const respuesta = await get("/operaciones/metodos-pago");
+    return respuesta?.metodos || ["EFECTIVO"];
+}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../../context/AuthContext";
 
 import PedidoCard from "./PedidoCard";
-import { cancelarPedido, eliminarPedido, obtenerPagosPedido, registrarPagoPedido } from "../../../services/pedidoService";
+import { cancelarPedido, eliminarPedido, obtenerPagosPedido, registrarPagoPedido, obtenerMetodosPagoHabilitados } from "../../../services/pedidoService";
 
 import "./PedidoTable.css";
 
@@ -287,8 +287,9 @@ export default function PedidoTable({
                 alert("El importe no es válido o supera el saldo pendiente.");
                 return;
             }
-            const metodo = window.prompt("Método de pago: EFECTIVO, TRANSFERENCIA o TARJETA", "EFECTIVO");
-            if (!metodo || !metodo.trim()) return;
+            const metodos = await obtenerMetodosPagoHabilitados();
+            const metodo = metodos.length === 1 ? metodos[0] : window.prompt(`Método de pago habilitado (${metodos.join(", ")}):`, "EFECTIVO");
+            if (!metodo || !metodos.includes(metodo.trim().toUpperCase())) return;
             await registrarPagoPedido(pedido.id, { importe: String(importe), metodo: metodo.trim().toUpperCase() });
             alert("Cobro registrado correctamente.");
             if (onActualizar) await onActualizar();

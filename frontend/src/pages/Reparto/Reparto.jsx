@@ -23,6 +23,7 @@ import {
     marcarPedidoComoEntregado,
     registrarPagoPedido,
     obtenerConfiguracionPagosParciales,
+    obtenerMetodosPagoHabilitados,
     registrarIncidenciaPedido
 } from "../../services/pedidoService";
 
@@ -500,8 +501,9 @@ export default function Reparto() {
                     if (!Number.isFinite(importe) || importe <= 0) {
                         throw new Error("El importe capturado no es válido.");
                     }
-                    const metodo = window.prompt("Método de pago: EFECTIVO, TRANSFERENCIA o TARJETA", "EFECTIVO");
-                    if (metodo && metodo.trim()) {
+                    const metodos = await obtenerMetodosPagoHabilitados();
+                    const metodo = metodos.length === 1 ? metodos[0] : window.prompt(`Método de pago habilitado (${metodos.join(", ")}):`, "EFECTIVO");
+                    if (metodo && metodos.includes(metodo.trim().toUpperCase())) {
                         await registrarPagoPedido(pedido.id, { importe: String(importe), metodo: metodo.trim().toUpperCase() });
                     }
                 }
