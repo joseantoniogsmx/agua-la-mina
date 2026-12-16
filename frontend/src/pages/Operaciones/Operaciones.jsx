@@ -7,6 +7,8 @@ export default function Operaciones() {
     const [pedidosEliminados, setPedidosEliminados] = useState([]);
     const [pagosParciales, setPagosParciales] = useState(false);
     const [metodosPago, setMetodosPago] = useState(["EFECTIVO"]);
+    const [alertas, setAlertas] = useState({ alarmaMetaDiariaHabilitada: false, alarmaPedidoSinRutaHabilitada: false, minutosPedidoSinRuta: 10 });
+    const [metaDiaria, setMetaDiaria] = useState("");
     const [cargando, setCargando] = useState(true);
     const [guardando, setGuardando] = useState(false);
     const [error, setError] = useState("");
@@ -16,16 +18,20 @@ export default function Operaciones() {
         setCargando(true);
         setError("");
         try {
-            const [lista, configuracion, eliminados, metodos] = await Promise.all([
+            const [lista, configuracion, eliminados, metodos, alertasConfig, dashboard] = await Promise.all([
                 get("/incidencias"),
                 get("/operaciones/pagos-parciales"),
                 get("/pedidos/eliminados"),
-                get("/operaciones/metodos-pago")
+                get("/operaciones/metodos-pago"),
+                get("/operaciones/alertas"),
+                get("/dashboard")
             ]);
             setIncidencias(Array.isArray(lista) ? lista : []);
             setPedidosEliminados(Array.isArray(eliminados) ? eliminados : []);
             setPagosParciales(Boolean(configuracion?.habilitados));
             setMetodosPago(Array.isArray(metodos?.metodos) && metodos.metodos.includes("EFECTIVO") ? metodos.metodos : ["EFECTIVO"]);
+            setAlertas({ alarmaMetaDiariaHabilitada: Boolean(alertasConfig?.alarmaMetaDiariaHabilitada), alarmaPedidoSinRutaHabilitada: Boolean(alertasConfig?.alarmaPedidoSinRutaHabilitada), minutosPedidoSinRuta: Number(alertasConfig?.minutosPedidoSinRuta || 10) });
+            setMetaDiaria(dashboard?.metaDiariaGarrafones ? String(dashboard.metaDiariaGarrafones) : "");
         } catch (err) {
             setError(err?.message || "No fue posible cargar la información operativa.");
         } finally {
@@ -67,6 +73,34 @@ export default function Operaciones() {
         } finally { setGuardando(false); }
     }
 
+    async function guardarMetaDiaria(event) {
+        event.preventDefault();
+        const meta = Number(metaDiaria);
+        if (!Number.isInteger(meta) || meta < 1 || meta > 100000) {
+            setError("La meta debe ser un número entero entre 1 y 100000.");
+            return;
+        }
+        setGuardando(true); setError(""); setMensaje("");
+        try {
+            await put("/dashboard/meta", { metaDiariaGarrafones: meta });
+            setMensaje("Meta diaria actualizada.");
+        } catch (err) {
+            setError(err?.message || "No fue posible guardar la meta diaria.");
+        } finally { setGuardando(false); }
+    }
+
+    async function cambiarAlerta(campo, valor) {
+        const siguiente = { ...alertas, [campo]: valor };
+        setGuardando(true); setError(""); setMensaje("");
+        try {
+            const resultado = await put("/operaciones/alertas", siguiente);
+            setAlertas(resultado);
+            setMensaje("Configuración de alarmas actualizada.");
+        } catch (err) {
+            setError(err?.message || "No fue posible actualizar las alarmas.");
+        } finally { setGuardando(false); }
+    }
+
     return (
         <main className="operaciones-page">
             <header className="operaciones-header">
@@ -89,6 +123,32 @@ export default function Operaciones() {
                     {[ ["TRANSFERENCIA", "Transferencia"], ["TARJETA", "Tarjeta"], ["OTRO", "Otro medio de pago"] ].map(([valor, etiqueta]) => (
                         <label key={valor}><input type="checkbox" checked={metodosPago.includes(valor)} disabled={guardando || cargando} onChange={e => cambiarMetodoPago(valor, e.target.checked)} /> {etiqueta}</label>
                     ))}
+                </div>
+            </section>
+
+            <section className="operaciones-panel">
+                <div>
+                    <h2>Meta diaria de garrafones</h2>
+                    <p>Define el objetivo diario de garrafones entregados. La meta se muestra en el Dashboard y sirve como referencia para la alarma operativa.</p>
+                </div>
+                <form className="operaciones-meta-form" onSubmit={guardarMetaDiaria}>
+                    <label htmlFor="metaDiariaOperaciones">Meta diaria</label>
+                    <input id="metaDiariaOperaciones" type="number" min="1" max="100000" step="1" value={metaDiaria} onChange={e => setMetaDiaria(e.target.value)} required />
+                    <button type="submit" disabled={guardando || cargando}>{guardando ? "Guardando…" : "Guardar meta"}</button>
+                </form>
+            </section>
+
+            <section className="operaciones-panel">
+                <div>
+                    <h2>Alarmas operativas</h2>
+                    <p>Solo el administrador puede habilitar o deshabilitar estas alertas. Cuando estén habilitadas, los avisos estarán destinados al personal operativo.</p>
+                </div>
+                <div className="operaciones-payment-methods">
+                    <label><input type="checkbox" checked={alertas.alarmaMetaDiariaHabilitada} disabled={guardando || cargando} onChange={e => cambiarAlerta("alarmaMetaDiariaHabilitada", e.target.checked)} /> Alarma sonora al alcanzar la meta diaria de garrafones</label>
+                    <label><input type="checkbox" checked={alertas.alarmaPedidoSinRutaHabilitada} disabled={guardando || cargando} onChange={e => cambiarAlerta("alarmaPedidoSinRutaHabilitada", e.target.checked)} /> Avisar cuando un pedido permanezca sin asignar a una ruta</label>
+                    <label className="operaciones-alert-time">Minutos antes de avisar
+                        <input type="number" min="1" max="240" value={alertas.minutosPedidoSinRuta} disabled={guardando || cargando || !alertas.alarmaPedidoSinRutaHabilitada} onChange={e => setAlertas(actual => ({ ...actual, minutosPedidoSinRuta: e.target.value }))} onBlur={() => cambiarAlerta("minutosPedidoSinRuta", Number(alertas.minutosPedidoSinRuta))} />
+                    </label>
                 </div>
             </section>
 

@@ -77,9 +77,17 @@ public class DashboardService {
 
         // Solo se consideran cobros realmente registrados, nunca el total nominal de pedidos.
         BigDecimal ventas = pagoPedidoRepository.obtenerCobrosTotales();
-        dashboard.setVentasTotales(ventas);
+        dashboard.setVentasTotales(ventas == null ? BigDecimal.ZERO : ventas);
 
         return dashboard;
     }
 
+    private long unidadesEntregadas(LocalDate desde, LocalDate hasta) {
+        Long unidades = pedidoRepository.sumarUnidadesEntregadasEntre(
+                PedidoEstado.ENTREGADO,
+                desde.atStartOfDay(),
+                hasta.atStartOfDay()
+        );
+        return unidades == null ? 0L : unidades;
+    }
 }

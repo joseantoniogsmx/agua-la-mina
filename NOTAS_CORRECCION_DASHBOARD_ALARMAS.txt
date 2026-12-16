@@ -1,0 +1,18 @@
+AGUA LA MINA - CORRECCIONES SOBRE RESPALDO 2026-12-16
+
+CAMBIOS REALIZADOS
+1. DashboardController: la validación de roles ahora normaliza autoridades con o sin prefijo ROLE_ y espacios/mayúsculas. Si la sesión no tiene rol ADMINISTRADOR o CAJERO, devuelve 403 explícito en vez de un DashboardDTO vacío con todos los indicadores en cero.
+2. DashboardService: se incorporó el método de cálculo de garrafones entregados por periodo que estaba invocado pero no definido. Se conserva el criterio de pedidos ENTREGADOS y se asegura que cobros totales no se serialicen como null.
+3. Dashboard: se retiraron el botón de activación de alarma y el formulario de configuración de meta. El panel conserva la lectura/visualización de la meta y los avances.
+4. Control operativo: se trasladó allí la edición de meta diaria y se agregaron controles de habilitación de alarma de meta y alarma de pedido sin ruta, además del umbral de minutos.
+5. Backend: se agregaron endpoints /operaciones/alertas GET y PUT, protegidos para que solo ADMINISTRADOR pueda consultar o cambiar la configuración. La configuración se persiste en la tabla existente configuracion mediante claves nuevas; no requiere migración ni columnas nuevas.
+6. No se modificaron Google Maps, caja, métodos de pago ni se añadieron columnas de inventario.
+
+VALIDACIÓN REALIZADA
+- ZIP de entrada íntegro y legible.
+- Revisión estática de los archivos modificados.
+- No se pudo ejecutar compilación Maven: el entorno de validación solo tiene Java 21, el proyecto exige Java 25 y además no pudo descargar Maven por falta de acceso de red.
+- No se pudo ejecutar npm build: npm ci agotó el tiempo de espera al intentar instalar dependencias.
+
+IMPORTANTE
+Los controles de configuración de alarmas quedan persistidos y protegidos por rol. Esta entrega no incorpora todavía un servicio global de distribución/reproducción de notificaciones en todas las pantallas y sesiones activas; eso requiere una capa de eventos/polling global adicional y debe probarse con usuarios cajero y repartidor antes de considerarlo terminado.

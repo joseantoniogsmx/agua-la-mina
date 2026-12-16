@@ -1,25 +1,19 @@
-import { FaUsers, FaBottleWater, FaTruck, FaClock, FaCircleCheck, FaDollarSign, FaClipboardList, FaRoute, FaBullseye, FaBell } from "react-icons/fa6";
+import { FaUsers, FaBottleWater, FaTruck, FaClock, FaCircleCheck, FaDollarSign, FaClipboardList, FaRoute, FaBullseye } from "react-icons/fa6";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import StatCard from "../../components/common/StatCard/StatCard";
-import { obtenerDashboard, configurarMetaDiariaGarrafones } from "../../services/dashboardService";
+import { obtenerDashboard } from "../../services/dashboardService";
 import "./Dashboard.css";
 
 export default function Dashboard() {
     const [dashboard, setDashboard] = useState(null);
     const [error, setError] = useState("");
-    const [metaInput, setMetaInput] = useState(" ");
-    const [guardandoMeta, setGuardandoMeta] = useState(false);
-    const [mensaje, setMensaje] = useState("");
-    const [alarmaActiva, setAlarmaActiva] = useState(false);
-    const alarmaDisparada = useRef(false);
     const dashboardCargado = useRef(false);
     const navigate = useNavigate();
     const { usuario } = useAuth();
     const roles = usuario?.roles || [];
     const esRepartidor = roles.includes("REPARTIDOR") && !roles.includes("ADMINISTRADOR") && !roles.includes("CAJERO");
-    const esAdmin = roles.includes("ADMINISTRADOR");
 
     useEffect(() => {
         let activo = true;
@@ -29,7 +23,6 @@ export default function Dashboard() {
                 if (activo) {
                     setDashboard(datos);
                     dashboardCargado.current = true;
-                    setMetaInput(datos.metaDiariaGarrafones ? String(datos.metaDiariaGarrafones) : "");
                     setError("");
                 }
             } catch (e) {
@@ -41,55 +34,6 @@ export default function Dashboard() {
         const intervalo = window.setInterval(cargarDashboard, 60000);
         return () => { activo = false; window.clearInterval(intervalo); };
     }, []);
-
-    useEffect(() => {
-        if (!dashboard || !alarmaActiva) return;
-        const meta = Number(dashboard.metaDiariaGarrafones || 0);
-        const vendidos = Number(dashboard.garrafonesHoy || 0);
-        if (meta > 0 && vendidos >= meta && !alarmaDisparada.current) {
-            alarmaDisparada.current = true;
-            setMensaje(`¡Meta diaria alcanzada! Se registraron ${vendidos} garrafones entregados.`);
-            try {
-                const AudioContextDisponible = window.AudioContext || window.webkitAudioContext;
-                if (AudioContextDisponible) {
-                    const audio = new AudioContextDisponible();
-                    const oscilador = audio.createOscillator();
-                    const ganancia = audio.createGain();
-                    oscilador.connect(ganancia);
-                    ganancia.connect(audio.destination);
-                    oscilador.frequency.value = 880;
-                    ganancia.gain.value = 0.12;
-                    oscilador.start();
-                    oscilador.stop(audio.currentTime + 0.45);
-                    oscilador.onended = () => audio.close();
-                }
-            } catch (e) {
-                console.info("El navegador no permitió reproducir la alerta sonora.", e);
-            }
-        }
-        if (meta > 0 && vendidos < meta) alarmaDisparada.current = false;
-    }, [dashboard, alarmaActiva]);
-
-    async function guardarMeta(event) {
-        event.preventDefault();
-        const meta = Number(metaInput);
-        if (!Number.isInteger(meta) || meta < 1 || meta > 100000) {
-            setMensaje("La meta debe ser un número entero entre 1 y 100000.");
-            return;
-        }
-        setGuardandoMeta(true);
-        setMensaje("");
-        try {
-            const respuesta = await configurarMetaDiariaGarrafones(meta);
-            setDashboard(actual => ({ ...actual, metaDiariaGarrafones: respuesta.metaDiariaGarrafones }));
-            alarmaDisparada.current = false;
-            setMensaje("Meta diaria actualizada.");
-        } catch (e) {
-            setMensaje(e.message || "No fue posible guardar la meta.");
-        } finally {
-            setGuardandoMeta(false);
-        }
-    }
 
     if (error) return <div className="dashboard-error"><h2>No fue posible cargar el Dashboard</h2><p>{error}</p><button type="button" onClick={() => window.location.reload()}>Reintentar</button></div>;
     if (!dashboard) return <h2>Cargando...</h2>;
@@ -117,11 +61,7 @@ export default function Dashboard() {
                 <div className="sales-goal-track"><div className="sales-goal-progress" style={{ width: `${porcentaje}%` }} /></div>
                 <div className="sales-goal-footer"><span>{meta > 0 ? `${porcentaje}% de la meta` : "Configura una meta para activar el seguimiento"}</span><span>{metaAlcanzada ? "Meta alcanzada" : meta > 0 ? `Faltan ${Math.max(0, meta - hoy)} garrafones` : "Meta pendiente"}</span></div>
                 {metaAlcanzada && <p className="sales-goal-success">¡Objetivo diario cumplido! Buen trabajo de operación.</p>}
-                <div className="sales-goal-actions">
-                    <button type="button" className={alarmaActiva ? "alarm-button active" : "alarm-button"} onClick={() => { setAlarmaActiva(v => !v); alarmaDisparada.current = false; }}><FaBell /> {alarmaActiva ? "Alarma activada" : "Activar alarma sonora"}</button>
-                    {esAdmin && <form className="goal-config-form" onSubmit={guardarMeta}><label htmlFor="metaGarrafones">Meta diaria</label><input id="metaGarrafones" type="number" min="1" max="100000" step="1" value={metaInput} onChange={e => setMetaInput(e.target.value)} /><button type="submit" disabled={guardandoMeta}>{guardandoMeta ? "Guardando..." : "Guardar meta"}</button></form>}
-                </div>
-                {mensaje && <p className="goal-feedback" role="status">{mensaje}</p>}
+                <p className="goal-management-note">La meta y las alarmas se administran desde Control operativo.</p>
             </section>
 
             <h2 className="dashboard-section-title">Ventas de garrafones</h2>

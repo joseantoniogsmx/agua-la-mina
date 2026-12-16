@@ -16,7 +16,7 @@ public class DashboardDTO {
 
     private long pedidosEntregados;
 
-    private BigDecimal ventasTotales;
+    private BigDecimal ventasTotales = BigDecimal.ZERO;
     private long garrafonesHoy;
     private long garrafonesSemana;
     private long garrafonesMes;

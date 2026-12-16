@@ -20,3 +20,7 @@
 .operaciones-payment-methods { display: flex; flex-wrap: wrap; gap: 18px 28px; }
 .operaciones-payment-methods label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .operaciones-payment-methods input { width: 18px; height: 18px; accent-color: #0f766e; }
+
+.operaciones-alert-time{display:flex;align-items:center;gap:12px;margin-top:8px}.operaciones-alert-time input{width:90px;padding:8px;border:1px solid #cbd5e1;border-radius:8px}
+
+.operaciones-meta-form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.operaciones-meta-form input{width:130px;padding:9px;border:1px solid #cbd5e1;border-radius:8px}.operaciones-meta-form button{padding:10px 16px;border:0;border-radius:8px;background:#075985;color:white;font-weight:700;cursor:pointer}.operaciones-meta-form button:disabled{opacity:.6;cursor:wait}

@@ -123,6 +123,22 @@ public class OperacionPedidoController {
         }
     }
 
+    @GetMapping("/operaciones/alertas")
+    public ResponseEntity<?> obtenerConfiguracionAlertas(Authentication auth) {
+        if (!esAdministrador(auth)) return ResponseEntity.status(403).body("Solo administración puede consultar la configuración de alarmas.");
+        return ResponseEntity.ok(operaciones.obtenerConfiguracionAlertas());
+    }
+
+    @PutMapping("/operaciones/alertas")
+    public ResponseEntity<?> configurarAlertas(@RequestBody Map<String, Object> body, Authentication auth) {
+        if (!esAdministrador(auth)) return ResponseEntity.status(403).body("Solo administración puede modificar la configuración de alarmas.");
+        try {
+            return ResponseEntity.ok(operaciones.configurarAlertas(body));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(ex.getMessage());
+        }
+    }
+
     private boolean tieneRol(Authentication auth, String rol) {
         return auth != null && auth.getAuthorities().stream().anyMatch(a -> ("ROLE_" + rol).equalsIgnoreCase(a.getAuthority()));
     }

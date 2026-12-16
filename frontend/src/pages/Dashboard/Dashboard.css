@@ -59,3 +59,5 @@
 .dashboard-error h2{margin-top:0;color:#9a3412}
 .dashboard-error button{background:#075985;color:white}
 @media(max-width:600px){.sales-goal-card{padding:18px}.sales-goal-heading{align-items:flex-start}.sales-goal-heading>strong{font-size:26px}.sales-goal-heading small{font-size:14px}.sales-goal-actions{align-items:stretch}.goal-config-form{width:100%}.goal-config-form input{flex:1;min-width:80px}}
+
+.goal-management-note{margin:14px 0 0;color:#64748b;font-size:.9rem}

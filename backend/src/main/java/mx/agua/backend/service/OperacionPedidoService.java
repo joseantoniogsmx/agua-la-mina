@@ -205,6 +205,46 @@ public class OperacionPedidoService {
         return normalizados;
     }
 
+    private static final String ALERTA_META = "ALARMA_META_DIARIA_HABILITADA";
+    private static final String ALERTA_SIN_RUTA = "ALARMA_PEDIDO_SIN_RUTA_HABILITADA";
+    private static final String MINUTOS_SIN_RUTA = "MINUTOS_PEDIDO_SIN_RUTA";
+
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> obtenerConfiguracionAlertas() {
+        boolean meta = configuracionRepository.findById(ALERTA_META).map(Configuracion::getValor).map(Boolean::parseBoolean).orElse(false);
+        boolean sinRuta = configuracionRepository.findById(ALERTA_SIN_RUTA).map(Configuracion::getValor).map(Boolean::parseBoolean).orElse(false);
+        int minutos = configuracionRepository.findById(MINUTOS_SIN_RUTA).map(Configuracion::getValor).map(v -> {
+            try { return Integer.parseInt(v); } catch (NumberFormatException ex) { return 10; }
+        }).orElse(10);
+        return java.util.Map.of("alarmaMetaDiariaHabilitada", meta,
+                "alarmaPedidoSinRutaHabilitada", sinRuta, "minutosPedidoSinRuta", minutos);
+    }
+
+    @Transactional
+    public java.util.Map<String, Object> configurarAlertas(java.util.Map<String, Object> body) {
+        if (body == null) throw new IllegalArgumentException("No se recibió la configuración.");
+        Object metaObj = body.get("alarmaMetaDiariaHabilitada");
+        Object rutaObj = body.get("alarmaPedidoSinRutaHabilitada");
+        Object minutosObj = body.get("minutosPedidoSinRuta");
+        if (!(metaObj instanceof Boolean) || !(rutaObj instanceof Boolean))
+            throw new IllegalArgumentException("Indica si cada alarma estará habilitada o deshabilitada.");
+        int minutos;
+        try { minutos = Integer.parseInt(String.valueOf(minutosObj)); }
+        catch (Exception ex) { throw new IllegalArgumentException("El tiempo debe ser un número entero de minutos."); }
+        if (minutos < 1 || minutos > 240) throw new IllegalArgumentException("El tiempo debe estar entre 1 y 240 minutos.");
+        guardarConfiguracion(ALERTA_META, metaObj.toString());
+        guardarConfiguracion(ALERTA_SIN_RUTA, rutaObj.toString());
+        guardarConfiguracion(MINUTOS_SIN_RUTA, Integer.toString(minutos));
+        return obtenerConfiguracionAlertas();
+    }
+
+    private void guardarConfiguracion(String clave, String valor) {
+        Configuracion setting = configuracionRepository.findById(clave).orElseGet(Configuracion::new);
+        setting.setClave(clave);
+        setting.setValor(valor);
+        configuracionRepository.save(setting);
+    }
+
     @Transactional(readOnly = true)
     public boolean repartidorTienePedido(Integer pedidoId, String username) {
         Pedido pedido = obtenerPedido(pedidoId);

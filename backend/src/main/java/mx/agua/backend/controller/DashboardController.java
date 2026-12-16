@@ -25,17 +25,27 @@ public class DashboardController {
 
     @GetMapping("/dashboard")
     public DashboardDTO obtenerDashboard(Authentication authentication) {
-        boolean puedeConsultarIndicadores = authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMINISTRADOR")
-                        || authority.getAuthority().equals("ROLE_CAJERO"));
+        boolean puedeConsultarIndicadores = tieneRol(authentication, "ADMINISTRADOR")
+                || tieneRol(authentication, "CAJERO");
         // El repartidor no recibe cifras globales de clientes, ventas o pedidos.
-        return puedeConsultarIndicadores ? dashboardService.obtenerDashboard() : new DashboardDTO();
+        if (!puedeConsultarIndicadores) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permiso para consultar los indicadores generales.");
+        }
+        return dashboardService.obtenerDashboard();
     }
+    private boolean tieneRol(Authentication authentication, String rolEsperado) {
+        if (authentication == null) return false;
+        return authentication.getAuthorities().stream().anyMatch(authority -> {
+            String rol = authority.getAuthority() == null ? "" : authority.getAuthority().trim().toUpperCase();
+            while (rol.startsWith("ROLE_")) rol = rol.substring(5);
+            return rol.equals(rolEsperado);
+        });
+    }
+
     @PutMapping("/dashboard/meta")
     public Map<String, Long> configurarMeta(@RequestBody Map<String, Long> body,
                                              Authentication authentication) {
-        boolean administrador = authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(a -> "ROLE_ADMINISTRADOR".equals(a.getAuthority()));
+        boolean administrador = tieneRol(authentication, "ADMINISTRADOR");
         if (!administrador) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo el administrador puede configurar la meta.");
         Long meta = body == null ? null : body.get("metaDiariaGarrafones");
         if (meta == null || meta < 1 || meta > 100000) {
