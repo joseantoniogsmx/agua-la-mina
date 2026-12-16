@@ -1,0 +1,131 @@
+import { useCallback, useEffect, useState } from "react";
+import { get, put } from "../../services/api";
+import "./Operaciones.css";
+
+export default function Operaciones() {
+    const [incidencias, setIncidencias] = useState([]);
+    const [pedidosEliminados, setPedidosEliminados] = useState([]);
+    const [pagosParciales, setPagosParciales] = useState(false);
+    const [cargando, setCargando] = useState(true);
+    const [guardando, setGuardando] = useState(false);
+    const [error, setError] = useState("");
+    const [mensaje, setMensaje] = useState("");
+
+    const cargar = useCallback(async () => {
+        setCargando(true);
+        setError("");
+        try {
+            const [lista, configuracion, eliminados] = await Promise.all([
+                get("/incidencias"),
+                get("/operaciones/pagos-parciales"),
+                get("/pedidos/eliminados")
+            ]);
+            setIncidencias(Array.isArray(lista) ? lista : []);
+            setPedidosEliminados(Array.isArray(eliminados) ? eliminados : []);
+            setPagosParciales(Boolean(configuracion?.habilitados));
+        } catch (err) {
+            setError(err?.message || "No fue posible cargar la información operativa.");
+        } finally {
+            setCargando(false);
+        }
+    }, []);
+
+    useEffect(() => { cargar(); }, [cargar]);
+
+    async function cambiarPagosParciales(event) {
+        const habilitados = event.target.checked;
+        setGuardando(true);
+        setMensaje("");
+        setError("");
+        try {
+            const resultado = await put("/operaciones/pagos-parciales", { habilitados });
+            setPagosParciales(Boolean(resultado?.habilitados));
+            setMensaje(habilitados
+                ? "Los abonos y pagos parciales quedaron habilitados."
+                : "Los abonos y pagos parciales quedaron deshabilitados.");
+        } catch (err) {
+            setError(err?.message || "No fue posible cambiar la configuración.");
+        } finally {
+            setGuardando(false);
+        }
+    }
+
+    return (
+        <main className="operaciones-page">
+            <header className="operaciones-header">
+                <div>
+                    <h1>Control operativo</h1>
+                    <p>Consulta incidencias y administra opciones especiales de cobro.</p>
+                </div>
+            </header>
+
+            {error && <div className="operaciones-alert error">{error}</div>}
+            {mensaje && <div className="operaciones-alert success">{mensaje}</div>}
+
+            <section className="operaciones-panel">
+                <div>
+                    <h2>Abonos y pagos parciales</h2>
+                    <p>Por defecto, el sistema registra el cobro completo. Activa esta opción únicamente cuando el negocio necesite aceptar abonos.</p>
+                </div>
+                <label className="operaciones-switch">
+                    <input type="checkbox" checked={pagosParciales} onChange={cambiarPagosParciales} disabled={guardando || cargando} />
+                    <span>{guardando ? "Guardando…" : pagosParciales ? "Habilitados" : "Deshabilitados"}</span>
+                </label>
+            </section>
+
+            <section className="operaciones-panel">
+                <div className="operaciones-panel-heading">
+                    <div>
+                        <h2>Bitácora de pedidos eliminados</h2>
+                        <p>Registro de los pedidos pendientes eliminados por administración, con responsable y fecha.</p>
+                    </div>
+                </div>
+                {cargando ? <p>Cargando bitácora…</p> : pedidosEliminados.length === 0 ? <p>No hay pedidos eliminados.</p> : (
+                    <div className="operaciones-table-wrap">
+                        <table className="operaciones-table">
+                            <thead><tr><th>Fecha de eliminación</th><th>Folio original</th><th>Cliente</th><th>Total</th><th>Fecha del pedido</th><th>Detalle</th><th>Eliminó</th></tr></thead>
+                            <tbody>{pedidosEliminados.map(p => (
+                                <tr key={p.id}>
+                                    <td>{p.eliminadoEn ? new Date(p.eliminadoEn).toLocaleString() : "-"}</td>
+                                    <td>#{p.pedidoIdOriginal}</td>
+                                    <td>{p.clienteNombre || "-"}</td>
+                                    <td>${Number(p.total || 0).toFixed(2)}</td>
+                                    <td>{p.fechaPedido ? new Date(p.fechaPedido).toLocaleString() : "-"}</td>
+                                    <td>{p.detalleSnapshot || "-"}</td>
+                                    <td>{p.eliminadoPor}</td>
+                                </tr>
+                            ))}</tbody>
+                        </table>
+                    </div>
+                )}
+            </section>
+
+            <section className="operaciones-panel">
+                <div className="operaciones-panel-heading">
+                    <div>
+                        <h2>Historial de incidencias</h2>
+                        <p>Registros asociados a pedidos o envíos, con fecha y responsable.</p>
+                    </div>
+                    <button type="button" onClick={cargar} disabled={cargando}>Actualizar</button>
+                </div>
+                {cargando ? <p>Cargando historial…</p> : incidencias.length === 0 ? <p>No hay incidencias registradas.</p> : (
+                    <div className="operaciones-table-wrap">
+                        <table className="operaciones-table">
+                            <thead><tr><th>Fecha</th><th>Referencia</th><th>Tipo</th><th>Descripción</th><th>Registró</th><th>Estado</th></tr></thead>
+                            <tbody>{incidencias.map(i => (
+                                <tr key={i.id}>
+                                    <td>{i.fecha ? new Date(i.fecha).toLocaleString() : "-"}</td>
+                                    <td>{i.pedidoId ? `Pedido #${i.pedidoId}` : `Envío #${i.envioId}`}</td>
+                                    <td>{i.tipo}</td>
+                                    <td>{i.descripcion}</td>
+                                    <td>{i.registradoPor || "-"}</td>
+                                    <td>{i.estado}</td>
+                                </tr>
+                            ))}</tbody>
+                        </table>
+                    </div>
+                )}
+            </section>
+        </main>
+    );
+}

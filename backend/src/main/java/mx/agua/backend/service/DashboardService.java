@@ -4,6 +4,7 @@ import mx.agua.backend.dto.DashboardDTO;
 import mx.agua.backend.model.PedidoEstado;
 import mx.agua.backend.repository.ClienteRepository;
 import mx.agua.backend.repository.PedidoRepository;
+import mx.agua.backend.repository.PagoPedidoRepository;
 import mx.agua.backend.repository.ProductoRepository;
 import org.springframework.stereotype.Service;
 
@@ -15,15 +16,18 @@ public class DashboardService {
     private final ClienteRepository clienteRepository;
     private final ProductoRepository productoRepository;
     private final PedidoRepository pedidoRepository;
+    private final PagoPedidoRepository pagoPedidoRepository;
 
     public DashboardService(
             ClienteRepository clienteRepository,
             ProductoRepository productoRepository,
-            PedidoRepository pedidoRepository) {
+            PedidoRepository pedidoRepository,
+            PagoPedidoRepository pagoPedidoRepository) {
 
         this.clienteRepository = clienteRepository;
         this.productoRepository = productoRepository;
         this.pedidoRepository = pedidoRepository;
+        this.pagoPedidoRepository = pagoPedidoRepository;
     }
 
     public DashboardDTO obtenerDashboard() {
@@ -38,6 +42,8 @@ public class DashboardService {
                 productoRepository.count()
         );
 
+        dashboard.setPedidosRegistrados(pedidoRepository.count());
+
         dashboard.setPedidosPendientes(
                 pedidoRepository.countByEstado(PedidoEstado.PENDIENTE)
         );
@@ -50,8 +56,8 @@ public class DashboardService {
                 pedidoRepository.countByEstado(PedidoEstado.ENTREGADO)
         );
 
-        BigDecimal ventas = pedidoRepository.obtenerVentasTotales();
-
+        // Solo se consideran cobros realmente registrados, nunca el total nominal de pedidos.
+        BigDecimal ventas = pagoPedidoRepository.obtenerCobrosTotales();
         dashboard.setVentasTotales(ventas);
 
         return dashboard;

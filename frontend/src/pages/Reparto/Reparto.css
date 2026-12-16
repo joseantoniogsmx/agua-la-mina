@@ -625,3 +625,17 @@
     overflow-wrap: anywhere;
     font-size: 13px;
 }
+
+
+.btn-incidencia-pedido {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    border-radius: 8px;
+    padding: 9px 12px;
+    cursor: pointer;
+    font-weight: 600;
+}
+.btn-incidencia-pedido:hover { background: #f1f5f9; }
+
+.pedido-reparto-estado-cancelado { background: #fee2e2; color: #991b1b; }

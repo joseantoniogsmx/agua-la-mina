@@ -5,7 +5,11 @@ export default function PedidoCard({
     expandido,
     onExpandir,
     onEditar,
+    onCancelar,
+    cancelando = false,
     onEliminar,
+    eliminando = false,
+    onRegistrarPago,
     onVerRuta
 }) {
 
@@ -405,31 +409,42 @@ export default function PedidoCard({
                     ================================================== */}
 
                     {
-                        esPendiente &&
-                        onEliminar && (
-
+                        ["PENDIENTE", "EN_RUTA"].includes(pedido.estado) && onCancelar && (
                             <button
-
                                 type="button"
-
                                 className="btn-eliminar-pedido"
-
-                                onClick={() =>
-                                    onEliminar(
-                                        pedido
-                                    )
-                                }
-
-                                title="Eliminar pedido"
-
+                                disabled={cancelando}
+                                onClick={() => onCancelar(pedido)}
+                                title="Cancelar pedido y conservar historial"
                             >
-
-                                🗑️
-
+                                {cancelando ? "Cancelando…" : "Cancelar"}
                             </button>
-
                         )
                     }
+
+
+                    {esPendiente && onEliminar && (
+                        <button
+                            type="button"
+                            className="btn-eliminar-pedido"
+                            disabled={eliminando}
+                            onClick={() => onEliminar(pedido)}
+                            title="Eliminar pedido pendiente (solo administrador)"
+                        >
+                            {eliminando ? "Eliminando…" : "Eliminar"}
+                        </button>
+                    )}
+
+                    {pedido.estado === "ENTREGADO" && onRegistrarPago && (
+                        <button
+                            type="button"
+                            className="btn-ruta-pedido"
+                            onClick={() => onRegistrarPago(pedido)}
+                            title="Registrar un cobro o abono"
+                        >
+                            Registrar cobro
+                        </button>
+                    )}
 
 
                     {/* ==================================================
@@ -480,6 +495,15 @@ export default function PedidoCard({
                             Detalle del pedido
 
                         </div>
+
+                        {pedido.estado === "CANCELADO" && (
+                            <div className="pedido-cancelado-info">
+                                <strong>Pedido cancelado</strong>
+                                <p>Motivo: {pedido.motivoCancelacion || "Sin motivo registrado"}</p>
+                                {pedido.fechaCancelacion && <small>{new Date(pedido.fechaCancelacion).toLocaleString()}</small>}
+                                {pedido.canceladoPor && <small> · Registró: {pedido.canceladoPor}</small>}
+                            </div>
+                        )}
 
 
                         {

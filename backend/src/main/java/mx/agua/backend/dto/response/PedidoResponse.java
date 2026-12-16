@@ -27,6 +27,9 @@ public class PedidoResponse {
     private Integer ordenRuta;
 
     private Integer envioId;
+    private String motivoCancelacion;
+    private LocalDateTime fechaCancelacion;
+    private String canceladoPor;
 
 
     public PedidoResponse() {
@@ -130,5 +133,12 @@ public class PedidoResponse {
     public void setEnvioId(Integer envioId) {
         this.envioId = envioId;
     }
+
+    public String getMotivoCancelacion() { return motivoCancelacion; }
+    public void setMotivoCancelacion(String motivoCancelacion) { this.motivoCancelacion = motivoCancelacion; }
+    public LocalDateTime getFechaCancelacion() { return fechaCancelacion; }
+    public void setFechaCancelacion(LocalDateTime fechaCancelacion) { this.fechaCancelacion = fechaCancelacion; }
+    public String getCanceladoPor() { return canceladoPor; }
+    public void setCanceladoPor(String canceladoPor) { this.canceladoPor = canceladoPor; }
 
 }

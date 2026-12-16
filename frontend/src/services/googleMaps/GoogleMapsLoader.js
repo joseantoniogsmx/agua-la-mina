@@ -5,13 +5,16 @@ let initialized = false;
 function initialize() {
     if (initialized) return;
 
-    setOptions({
+    const opciones = {
         key: import.meta.env.VITE_GOOGLE_MAPS_API_KEY,
         v: "weekly",
         language: "es",
-        region: "MX",
-        mapIds: [import.meta.env.VITE_GOOGLE_MAP_ID]
-    });
+        region: "MX"
+    };
+    if (import.meta.env.VITE_GOOGLE_MAP_ID) {
+        opciones.mapIds = [import.meta.env.VITE_GOOGLE_MAP_ID];
+    }
+    setOptions(opciones);
 
     initialized = true;
 }

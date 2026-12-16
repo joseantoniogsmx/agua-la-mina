@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "../../../context/AuthContext";
 
 import PedidoCard from "./PedidoCard";
-import ConfirmDialog from "../../common/ConfirmDialog/ConfirmDialog";
-import { eliminarPedido } from "../../../services/pedidoService";
+import { cancelarPedido, eliminarPedido, obtenerPagosPedido, registrarPagoPedido } from "../../../services/pedidoService";
 
 import "./PedidoTable.css";
 
@@ -17,14 +17,14 @@ export default function PedidoTable({
     onVerRuta
 }) {
 
+    const { usuario } = useAuth();
+    const esAdministrador = usuario?.roles?.includes("ADMINISTRADOR") || false;
+    const [eliminandoPedido, setEliminandoPedido] = useState(false);
+
     const [pedidoExpandido, setPedidoExpandido] =
         useState(null);
 
-    const [pedidoAEliminar, setPedidoAEliminar] =
-        useState(null);
-
-    const [eliminando, setEliminando] =
-        useState(false);
+    const [cancelando, setCancelando] = useState(false);
 
     const [paginaActual, setPaginaActual] =
         useState(1);
@@ -226,74 +226,70 @@ export default function PedidoTable({
     }
 
 
-    function solicitarEliminacion(pedido) {
-
-        if (
-            !pedido ||
-            pedido.estado !== "PENDIENTE"
-        ) {
-            return;
-        }
-
-        setPedidoAEliminar(
-            pedido
+    async function solicitarEliminacion(pedido) {
+        if (!esAdministrador || eliminandoPedido || !pedido || pedido.estado !== "PENDIENTE") return;
+        const confirmado = window.confirm(
+            `¿Eliminar definitivamente el pedido #${pedido.id}? Se conservará un registro de auditoría con sus datos básicos y el usuario que realizó la acción.`
         );
-    }
-
-
-    function cancelarEliminacion() {
-
-        if (eliminando) {
-            return;
-        }
-
-        setPedidoAEliminar(
-            null
-        );
-    }
-
-
-    async function confirmarEliminacion() {
-
-        if (!pedidoAEliminar) {
-            return;
-        }
-
+        if (!confirmado) return;
         try {
-
-            setEliminando(true);
-
-            await eliminarPedido(
-                pedidoAEliminar.id
-            );
-
+            setEliminandoPedido(true);
+            await eliminarPedido(pedido.id);
             setPedidoExpandido(null);
-
-            setPedidoAEliminar(null);
-
-            if (onActualizar) {
-                await onActualizar();
-            }
-
+            if (onActualizar) await onActualizar();
         } catch (error) {
-
-            console.error(
-                "Error al eliminar el pedido:",
-                error
-            );
-
-            alert(
-                error?.message ||
-                "No fue posible eliminar el pedido."
-            );
-
+            alert(error?.message || "No fue posible eliminar el pedido.");
         } finally {
-
-            setEliminando(false);
-
+            setEliminandoPedido(false);
         }
     }
 
+    async function solicitarCancelacion(pedido) {
+        if (cancelando || !pedido || !["PENDIENTE", "EN_RUTA"].includes(pedido.estado)) return;
+        const motivo = window.prompt(`Indica el motivo para cancelar el pedido #${pedido.id}:`);
+        if (!motivo || !motivo.trim()) return;
+        try {
+            setCancelando(true);
+            await cancelarPedido(pedido.id, motivo.trim());
+            setPedidoExpandido(null);
+            if (onActualizar) await onActualizar();
+        } catch (error) {
+            alert(error?.message || "No fue posible cancelar el pedido.");
+        } finally {
+            setCancelando(false);
+        }
+    }
+
+    async function solicitarRegistroPago(pedido) {
+        if (!pedido || pedido.estado !== "ENTREGADO") return;
+        try {
+            const resumen = await obtenerPagosPedido(pedido.id);
+            const saldo = Number(resumen?.saldoPendiente ?? pedido.total ?? 0);
+            if (saldo <= 0) {
+                alert("Este pedido ya está liquidado.");
+                return;
+            }
+            let importe = saldo;
+            if (resumen?.pagosParcialesHabilitados) {
+                const capturado = window.prompt(`Saldo pendiente: $${saldo.toFixed(2)}. Importe a cobrar:`, saldo.toFixed(2));
+                if (capturado === null || capturado.trim() === "") return;
+                importe = Number(capturado);
+            } else if (!window.confirm(`Se registrará el cobro completo del saldo pendiente: $${saldo.toFixed(2)}. ¿Continuar?`)) {
+                return;
+            }
+            if (!Number.isFinite(importe) || importe <= 0 || importe > saldo) {
+                alert("El importe no es válido o supera el saldo pendiente.");
+                return;
+            }
+            const metodo = window.prompt("Método de pago: EFECTIVO, TRANSFERENCIA o TARJETA", "EFECTIVO");
+            if (!metodo || !metodo.trim()) return;
+            await registrarPagoPedido(pedido.id, { importe: String(importe), metodo: metodo.trim().toUpperCase() });
+            alert("Cobro registrado correctamente.");
+            if (onActualizar) await onActualizar();
+        } catch (error) {
+            alert(error?.message || "No fue posible registrar el cobro.");
+        }
+    }
 
     function limpiarFiltros() {
 
@@ -475,9 +471,15 @@ export default function PedidoTable({
                                                 solicitarEdicion
                                             }
 
-                                            onEliminar={
-                                                solicitarEliminacion
+                                            onCancelar={
+                                                solicitarCancelacion
                                             }
+
+                                            cancelando={cancelando}
+                                            onEliminar={esAdministrador ? solicitarEliminacion : undefined}
+                                            eliminando={eliminandoPedido}
+
+                                            onRegistrarPago={solicitarRegistroPago}
 
                                             onVerRuta={
                                                 solicitarVerRuta
@@ -578,99 +580,7 @@ export default function PedidoTable({
             }
 
 
-            <ConfirmDialog
 
-                abierto={
-                    pedidoAEliminar !== null
-                }
-
-                titulo="Eliminar pedido"
-
-                mensaje="¿Deseas eliminar este pedido? Esta acción no puede deshacerse."
-
-                textoAceptar="Eliminar"
-
-                textoCancelar="Cancelar"
-
-                variante="danger"
-
-                cargando={
-                    eliminando
-                }
-
-                onCancelar={
-                    cancelarEliminacion
-                }
-
-                onAceptar={
-                    confirmarEliminacion
-                }
-
-            >
-
-                {
-                    pedidoAEliminar && (
-
-                        <>
-
-                            <strong>
-                                Cliente
-                            </strong>
-
-                            <p>
-                                {
-                                    pedidoAEliminar
-                                        .cliente
-                                        ?.nombre ??
-                                    "Sin cliente"
-                                }
-                            </p>
-
-
-                            <strong>
-                                Total
-                            </strong>
-
-                            <p>
-                                $
-                                {
-                                    Number(
-                                        pedidoAEliminar.total
-                                    ).toFixed(2)
-                                }
-                            </p>
-
-
-                            <strong>
-                                Estado
-                            </strong>
-
-                            <p>
-                                {
-                                    pedidoAEliminar.estado
-                                }
-                            </p>
-
-
-                            <strong>
-                                Productos
-                            </strong>
-
-                            <p>
-                                {
-                                    pedidoAEliminar
-                                        .detalles
-                                        ?.length ??
-                                    0
-                                }
-                            </p>
-
-                        </>
-
-                    )
-                }
-
-            </ConfirmDialog>
 
         </>
     );

@@ -8,9 +8,13 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.beans.factory.annotation.Value;
 
 @Configuration
 public class DataInitializer {
+
+    @Value("${app.admin.initial-password:}")
+    private String passwordInicialAdministrador;
 
     @Bean
     CommandLineRunner inicializarDatos(
@@ -41,7 +45,8 @@ public class DataInitializer {
             crearAdministradorSiNoExiste(
                     usuarioRepository,
                     passwordEncoder,
-                    administrador
+                    administrador,
+                    passwordInicialAdministrador
             );
         };
     }
@@ -62,11 +67,10 @@ public class DataInitializer {
     private void crearAdministradorSiNoExiste(
             UsuarioRepository usuarioRepository,
             PasswordEncoder passwordEncoder,
-            Rol rolAdministrador) {
+            Rol rolAdministrador,
+            String passwordInicial) {
 
-        if (usuarioRepository
-                .existsByUsername("admin")) {
-
+        if (usuarioRepository.existsByUsername("admin") || passwordInicial == null || passwordInicial.isBlank()) {
             return;
         }
 
@@ -81,16 +85,7 @@ public class DataInitializer {
                 "admin"
         );
 
-        /*
-         * CONTRASEÑA INICIAL DE DESARROLLO
-         *
-         * Cambiarla después del primer acceso.
-         */
-        usuario.setPassword(
-                passwordEncoder.encode(
-                        "AguaLaMina2026"
-                )
-        );
+        usuario.setPassword(passwordEncoder.encode(passwordInicial));
 
         usuario.setActivo(true);
 

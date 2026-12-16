@@ -4,7 +4,8 @@ import {
     FaTruck,
     FaClock,
     FaCircleCheck,
-    FaDollarSign
+    FaDollarSign,
+    FaClipboardList
 } from "react-icons/fa6";
 
 import { useEffect, useState } from "react";
@@ -80,6 +81,13 @@ export default function Dashboard() {
                 />
 
                 <StatCard
+                    title="Pedidos registrados"
+                    value={dashboard.pedidosRegistrados ?? 0}
+                    icon={<FaClipboardList />}
+                    color="#64748B"
+                />
+
+                <StatCard
                     title="Pendientes"
                     value={dashboard.pedidosPendientes}
                     icon={<FaClock />}
@@ -101,8 +109,8 @@ export default function Dashboard() {
                 />
 
                 <StatCard
-                    title="Ventas"
-                    value={`$${Number(dashboard.ventasTotales).toFixed(2)}`}
+                    title="Cobros recibidos"
+                    value={`$${Number(dashboard.ventasTotales ?? 0).toFixed(2)}`}
                     icon={<FaDollarSign />}
                     color="#F58220"
                 />

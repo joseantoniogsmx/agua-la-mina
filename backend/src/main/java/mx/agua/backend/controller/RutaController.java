@@ -14,7 +14,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/ruta")
-@CrossOrigin(origins = "*")
 public class RutaController {
 
     private final RutaService rutaService;

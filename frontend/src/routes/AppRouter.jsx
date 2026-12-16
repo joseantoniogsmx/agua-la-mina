@@ -12,6 +12,7 @@ import Pedidos from "../pages/Pedidos/Pedidos";
 import Ruta from "../pages/Ruta/Ruta";
 import Reparto from "../pages/Reparto/Reparto";
 import Configuracion from "../pages/Configuracion/Configuracion";
+import Operaciones from "../pages/Operaciones/Operaciones";
 import Login from "../pages/Login/Login";
 
 export default function AppRouter() {
@@ -94,6 +95,11 @@ export default function AppRouter() {
                                 <Route
                                     path="/configuracion"
                                     element={<Configuracion />}
+                                />
+
+                                <Route
+                                    path="/operaciones"
+                                    element={<Operaciones />}
                                 />
 
                             </Route>

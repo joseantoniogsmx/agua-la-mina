@@ -12,7 +12,8 @@ import {
     FaTruck,
     FaCog,
     FaTint,
-    FaMapMarkerAlt
+    FaMapMarkerAlt,
+    FaClipboardList
 } from "react-icons/fa";
 
 export default function Sidebar() {
@@ -67,6 +68,13 @@ export default function Sidebar() {
             nombre: "Usuarios",
             ruta: "/configuracion",
             icono: <FaCog />,
+            roles: ["ADMINISTRADOR"]
+        },
+
+        {
+            nombre: "Control operativo",
+            ruta: "/operaciones",
+            icono: <FaClipboardList />,
             roles: ["ADMINISTRADOR"]
         }
 

@@ -165,26 +165,16 @@ public class EnvioService {
         }
 
 
-        boolean todosEntregados =
-                pedidos.stream()
-                        .allMatch(
-                                pedido ->
-                                        pedido.getEstado()
-                                                == PedidoEstado.ENTREGADO
-                        );
+        boolean todosResueltos = pedidos.stream().allMatch(pedido ->
+                pedido.getEstado() == PedidoEstado.ENTREGADO
+                        || pedido.getEstado() == PedidoEstado.CANCELADO);
 
+        if (!todosResueltos) return;
 
-        if (!todosEntregados) {
-            return;
-        }
+        boolean todosCancelados = pedidos.stream().allMatch(pedido ->
+                pedido.getEstado() == PedidoEstado.CANCELADO);
 
-
-        /*
-         * Todos los pedidos fueron entregados.
-         */
-        envio.setEstado(
-                EnvioEstado.COMPLETADO
-        );
+        envio.setEstado(todosCancelados ? EnvioEstado.CANCELADO : EnvioEstado.COMPLETADO);
 
 
         envio.setHoraFin(

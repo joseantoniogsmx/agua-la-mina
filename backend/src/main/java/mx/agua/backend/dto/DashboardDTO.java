@@ -8,6 +8,8 @@ public class DashboardDTO {
 
     private long productos;
 
+    private long pedidosRegistrados;
+
     private long pedidosPendientes;
 
     private long pedidosEnRuta;
@@ -34,6 +36,10 @@ public class DashboardDTO {
     public void setProductos(long productos) {
         this.productos = productos;
     }
+
+    public long getPedidosRegistrados() { return pedidosRegistrados; }
+
+    public void setPedidosRegistrados(long pedidosRegistrados) { this.pedidosRegistrados = pedidosRegistrados; }
 
     public long getPedidosPendientes() {
         return pedidosPendientes;

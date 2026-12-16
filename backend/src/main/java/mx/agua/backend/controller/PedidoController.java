@@ -11,13 +11,13 @@ import mx.agua.backend.repository.PedidoRepository;
 import mx.agua.backend.service.PedidoService;
 import mx.agua.backend.service.PedidoV2Service;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/pedidos")
-@CrossOrigin(origins = "*")
 public class PedidoController {
 
     private final PedidoRepository pedidoRepository;
@@ -36,31 +36,33 @@ public class PedidoController {
 
 
     @GetMapping
-    public List<PedidoResponse> listarPedidos() {
+    public ResponseEntity<?> listarPedidos(Authentication auth) {
+        if (!puedeGestionar(auth)) return ResponseEntity.status(403).body("No tienes permiso para consultar todos los pedidos.");
 
-        return pedidoRepository
+        return ResponseEntity.ok(pedidoRepository
                 .findAll()
                 .stream()
                 .map(this::convertirPedido)
-                .toList();
+                .toList());
     }
 
 
     @GetMapping("/pendientes")
-    public List<PedidoResponse> listarPendientes() {
+    public ResponseEntity<?> listarPendientes(Authentication auth) {
+        if (!puedeGestionar(auth)) return ResponseEntity.status(403).body("No tienes permiso para consultar pedidos pendientes.");
 
-        return pedidoRepository
+        return ResponseEntity.ok(pedidoRepository
                 .findByEstado(PedidoEstado.PENDIENTE)
                 .stream()
                 .map(this::convertirPedido)
-                .toList();
+                .toList());
     }
 
 
     @GetMapping("/{id}")
     public ResponseEntity<?> obtenerPedido(
-            @PathVariable Integer id) {
-
+            @PathVariable Integer id, Authentication auth) {
+        if (!puedeGestionar(auth)) return ResponseEntity.status(403).body("No tienes permiso para consultar este pedido.");
         try {
 
             Pedido pedido =
@@ -81,8 +83,8 @@ public class PedidoController {
 
     @PostMapping
     public ResponseEntity<?> crearPedido(
-            @RequestBody CrearPedidoRequest request) {
-
+            @RequestBody CrearPedidoRequest request, Authentication auth) {
+        if (!puedeGestionar(auth)) return ResponseEntity.status(403).body("No tienes permiso para crear pedidos.");
         try {
 
             Pedido pedido =
@@ -104,8 +106,8 @@ public class PedidoController {
     @PutMapping("/{id}")
     public ResponseEntity<?> actualizarPedido(
             @PathVariable Integer id,
-            @RequestBody CrearPedidoRequest request) {
-
+            @RequestBody CrearPedidoRequest request, Authentication auth) {
+        if (!puedeGestionar(auth)) return ResponseEntity.status(403).body("No tienes permiso para modificar pedidos.");
         try {
 
             Pedido pedido =
@@ -129,8 +131,10 @@ public class PedidoController {
 
     @PutMapping("/{id}/entregado")
     public ResponseEntity<?> entregarPedido(
-            @PathVariable Integer id) {
-
+            @PathVariable Integer id, Authentication auth) {
+        if (!puedeGestionar(auth) && !esRepartidorAsignado(id, auth)) {
+            return ResponseEntity.status(403).body("No tienes permiso para entregar este pedido.");
+        }
         try {
 
             Pedido pedido =
@@ -149,13 +153,22 @@ public class PedidoController {
     }
 
 
+    @GetMapping("/eliminados")
+    public ResponseEntity<?> listarPedidosEliminados(Authentication auth) {
+        if (!tieneRol(auth, "ADMINISTRADOR")) {
+            return ResponseEntity.status(403).body("Solo el administrador puede consultar la bitácora de pedidos eliminados.");
+        }
+        return ResponseEntity.ok(pedidoV2Service.listarPedidosEliminados());
+    }
+
+
     @DeleteMapping("/{id}")
     public ResponseEntity<?> eliminarPedido(
-            @PathVariable Integer id) {
-
+            @PathVariable Integer id, Authentication auth) {
+        if (!tieneRol(auth, "ADMINISTRADOR")) return ResponseEntity.status(403).body("Solo el administrador puede eliminar pedidos pendientes.");
         try {
 
-            pedidoV2Service.eliminarPedido(id);
+            pedidoV2Service.eliminarPedidoPendiente(id, auth.getName());
 
             return ResponseEntity
                     .noContent()
@@ -170,7 +183,24 @@ public class PedidoController {
     }
 
 
-    private PedidoResponse convertirPedido(
+    private boolean tieneRol(Authentication auth, String rol) {
+        return auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> ("ROLE_" + rol).equalsIgnoreCase(a.getAuthority()));
+    }
+
+    private boolean puedeGestionar(Authentication auth) {
+        return tieneRol(auth, "ADMINISTRADOR") || tieneRol(auth, "CAJERO");
+    }
+
+    private boolean esRepartidorAsignado(Integer pedidoId, Authentication auth) {
+        if (auth == null || !tieneRol(auth, "REPARTIDOR")) return false;
+        return pedidoRepository.findById(pedidoId).map(pedido ->
+                pedido.getEnvio() != null && pedido.getEnvio().getRepartidor() != null
+                        && auth.getName().equals(pedido.getEnvio().getRepartidor().getUsername())
+        ).orElse(false);
+    }
+
+    public PedidoResponse convertirPedido(
             Pedido pedido) {
 
         PedidoResponse response =
@@ -216,6 +246,9 @@ public class PedidoController {
         response.setNotas(
                 pedido.getNotas()
         );
+        response.setMotivoCancelacion(pedido.getMotivoCancelacion());
+        response.setFechaCancelacion(pedido.getFechaCancelacion());
+        response.setCanceladoPor(pedido.getCanceladoPor());
 
 
         response.setOrdenRuta(

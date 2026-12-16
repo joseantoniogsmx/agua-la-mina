@@ -11,6 +11,10 @@ import mx.agua.backend.model.Producto;
 import mx.agua.backend.repository.ClienteRepository;
 import mx.agua.backend.repository.PedidoRepository;
 import mx.agua.backend.repository.ProductoRepository;
+import mx.agua.backend.repository.PedidoEliminadoRepository;
+import mx.agua.backend.repository.IncidenciaEntregaRepository;
+import mx.agua.backend.repository.PagoPedidoRepository;
+import mx.agua.backend.model.PedidoEliminado;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -21,15 +25,24 @@ public class PedidoV2Service {
     private final PedidoRepository pedidoRepository;
     private final ClienteRepository clienteRepository;
     private final ProductoRepository productoRepository;
+    private final PedidoEliminadoRepository pedidoEliminadoRepository;
+    private final IncidenciaEntregaRepository incidenciaRepository;
+    private final PagoPedidoRepository pagoRepository;
 
     public PedidoV2Service(
             PedidoRepository pedidoRepository,
             ClienteRepository clienteRepository,
-            ProductoRepository productoRepository) {
+            ProductoRepository productoRepository,
+            PedidoEliminadoRepository pedidoEliminadoRepository,
+            IncidenciaEntregaRepository incidenciaRepository,
+            PagoPedidoRepository pagoRepository) {
 
         this.pedidoRepository = pedidoRepository;
         this.clienteRepository = clienteRepository;
         this.productoRepository = productoRepository;
+        this.pedidoEliminadoRepository = pedidoEliminadoRepository;
+        this.incidenciaRepository = incidenciaRepository;
+        this.pagoRepository = pagoRepository;
     }
 
     /**
@@ -90,7 +103,7 @@ public class PedidoV2Service {
 
         validarPedidoPendiente(
                 pedido,
-                "No se puede modificar un pedido que ya está en ruta o fue entregado."
+                "Solo se pueden modificar pedidos pendientes; los pedidos en ruta, entregados o cancelados conservan su historial."
         );
 
         Cliente cliente =
@@ -117,21 +130,48 @@ public class PedidoV2Service {
     }
 
     /**
-     * Elimina un pedido.
-     *
-     * Solo se pueden eliminar pedidos PENDIENTES.
+     * Elimina físicamente solo pedidos pendientes, exclusivamente mediante
+     * la ruta protegida para ADMINISTRADOR. Antes conserva una copia de auditoría.
      */
     @Transactional
-    public void eliminarPedido(Integer id) {
-
+    public void eliminarPedidoPendiente(Integer id, String username) {
         Pedido pedido = obtenerPedido(id);
+        if (pedido.getEstado() != PedidoEstado.PENDIENTE) {
+            throw new IllegalStateException("Solo se pueden eliminar pedidos en estado PENDIENTE.");
+        }
+        if (pedido.getEnvio() != null) {
+            throw new IllegalStateException("El pedido está asociado a un envío. Retíralo de la ruta antes de eliminarlo.");
+        }
+        if (pagoRepository.existsByPedidoId(id)) {
+            throw new IllegalStateException("El pedido tiene cobros asociados y no puede eliminarse.");
+        }
 
-        validarPedidoPendiente(
-                pedido,
-                "No se puede eliminar un pedido que ya está en ruta o fue entregado."
-        );
+        PedidoEliminado registro = new PedidoEliminado();
+        registro.setPedidoIdOriginal(pedido.getId());
+        registro.setClienteNombre(pedido.getCliente() == null ? null : pedido.getCliente().getNombre());
+        registro.setTotal(pedido.getTotal());
+        registro.setFechaPedido(pedido.getFecha());
+        registro.setEliminadoPor(username);
+        registro.setDetalleSnapshot(pedido.getDetalles().stream()
+                .map(d -> {
+                    String producto = "Producto";
+                    if (d.getProducto() != null) {
+                        producto = d.getProducto().getMarca();
+                        if (producto == null || producto.isBlank()) producto = d.getProducto().getNombre();
+                    }
+                    return producto + " x " + d.getCantidad();
+                })
+                .collect(java.util.stream.Collectors.joining("; ")));
+        pedidoEliminadoRepository.save(registro);
 
+        // Las incidencias permanecen en el historial, pero sin FK al pedido eliminado.
+        incidenciaRepository.desvincularPedido(id);
         pedidoRepository.delete(pedido);
+    }
+
+    @Transactional(Transactional.TxType.SUPPORTS)
+    public java.util.List<PedidoEliminado> listarPedidosEliminados() {
+        return pedidoEliminadoRepository.findAllByOrderByEliminadoEnDesc();
     }
 
     /**

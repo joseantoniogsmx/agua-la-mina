@@ -61,6 +61,15 @@ public class Pedido {
     @Column(columnDefinition = "TEXT")
     private String notas;
 
+    @Column(name = "motivo_cancelacion", columnDefinition = "TEXT")
+    private String motivoCancelacion;
+
+    @Column(name = "fecha_cancelacion")
+    private LocalDateTime fechaCancelacion;
+
+    @Column(name = "cancelado_por", length = 50)
+    private String canceladoPor;
+
 
     public Pedido() {
     }
@@ -210,5 +219,12 @@ public class Pedido {
     public void setNotas(String notas) {
         this.notas = notas;
     }
+
+    public String getMotivoCancelacion() { return motivoCancelacion; }
+    public void setMotivoCancelacion(String motivoCancelacion) { this.motivoCancelacion = motivoCancelacion; }
+    public LocalDateTime getFechaCancelacion() { return fechaCancelacion; }
+    public void setFechaCancelacion(LocalDateTime fechaCancelacion) { this.fechaCancelacion = fechaCancelacion; }
+    public String getCanceladoPor() { return canceladoPor; }
+    public void setCanceladoPor(String canceladoPor) { this.canceladoPor = canceladoPor; }
 
 }

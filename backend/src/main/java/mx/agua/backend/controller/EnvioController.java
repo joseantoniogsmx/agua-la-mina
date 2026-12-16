@@ -15,7 +15,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/envios")
-@CrossOrigin(origins = "*")
 public class EnvioController {
 
     private final EnvioService envioService;

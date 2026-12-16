@@ -653,3 +653,21 @@
     font-size: 13px;
     font-weight: 600;
 }
+
+
+.estado-cancelado {
+    color: #991b1b;
+    background: #fee2e2;
+    border: 1px solid #fecaca;
+}
+
+.pedido-cancelado-info {
+    margin: 12px 0;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: #fff1f2;
+    color: #881337;
+}
+
+.pedido-cancelado-info p { margin: 6px 0; }
+.pedido-cancelado-info small { opacity: .8; }

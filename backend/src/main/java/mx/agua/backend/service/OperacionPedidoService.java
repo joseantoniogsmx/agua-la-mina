@@ -1,0 +1,187 @@
+package mx.agua.backend.service;
+
+import mx.agua.backend.dto.response.*;
+import mx.agua.backend.model.*;
+import mx.agua.backend.repository.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+public class OperacionPedidoService {
+    private static final String CLAVE_PAGOS_PARCIALES = "PAGOS_PARCIALES_HABILITADOS";
+
+    private final PedidoRepository pedidoRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final PagoPedidoRepository pagoRepository;
+    private final IncidenciaEntregaRepository incidenciaRepository;
+    private final ConfiguracionRepository configuracionRepository;
+    private final EnvioRepository envioRepository;
+    private final EnvioService envioService;
+
+    public OperacionPedidoService(PedidoRepository pedidoRepository,
+                                  UsuarioRepository usuarioRepository,
+                                  PagoPedidoRepository pagoRepository,
+                                  IncidenciaEntregaRepository incidenciaRepository,
+                                  ConfiguracionRepository configuracionRepository,
+                                  EnvioRepository envioRepository,
+                                  EnvioService envioService) {
+        this.pedidoRepository = pedidoRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.pagoRepository = pagoRepository;
+        this.incidenciaRepository = incidenciaRepository;
+        this.configuracionRepository = configuracionRepository;
+        this.envioRepository = envioRepository;
+        this.envioService = envioService;
+    }
+
+    @Transactional
+    public Pedido cancelarPedido(Integer pedidoId, String motivo, String username) {
+        if (motivo == null || motivo.isBlank()) {
+            throw new IllegalArgumentException("El motivo de cancelación es obligatorio.");
+        }
+        Pedido pedido = obtenerPedido(pedidoId);
+        if (pedido.getEstado() == PedidoEstado.ENTREGADO) {
+            throw new IllegalStateException("No se puede cancelar un pedido que ya fue entregado.");
+        }
+        if (pedido.getEstado() == PedidoEstado.CANCELADO) {
+            throw new IllegalStateException("El pedido ya está cancelado.");
+        }
+        pedido.setEstado(PedidoEstado.CANCELADO);
+        pedido.setMotivoCancelacion(motivo.trim());
+        pedido.setFechaCancelacion(LocalDateTime.now());
+        pedido.setCanceladoPor(username);
+        Pedido cancelado = pedidoRepository.save(pedido);
+        if (pedido.getEnvio() != null) envioService.verificarCierreEnvio(pedido.getEnvio().getId());
+        return cancelado;
+    }
+
+    @Transactional
+    public PagoPedidoResponse registrarPago(Integer pedidoId, BigDecimal importe, String metodo, String username) {
+        Pedido pedido = obtenerPedido(pedidoId);
+        if (pedido.getEstado() != PedidoEstado.ENTREGADO) {
+            throw new IllegalStateException("Solo se pueden registrar cobros de pedidos entregados.");
+        }
+        if (importe == null || importe.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("El importe debe ser mayor que cero.");
+        }
+        if (metodo == null || metodo.isBlank()) {
+            throw new IllegalArgumentException("Selecciona el método de pago.");
+        }
+        BigDecimal pagado = pagoRepository.totalPagado(pedidoId);
+        BigDecimal saldo = pedido.getTotal().subtract(pagado);
+        if (importe.compareTo(saldo) > 0) {
+            throw new IllegalArgumentException("El importe supera el saldo pendiente de $" + saldo.toPlainString() + ".");
+        }
+        boolean parciales = pagosParcialesHabilitados();
+        if (importe.compareTo(saldo) < 0 && !parciales) {
+            throw new IllegalStateException("Los abonos y pagos parciales están deshabilitados. Habilítalos desde administración para utilizarlos.");
+        }
+        Usuario usuario = usuarioRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("No se encontró el usuario de la sesión."));
+        PagoPedido pago = new PagoPedido();
+        pago.setPedido(pedido);
+        pago.setImporte(importe);
+        pago.setMetodo(metodo.trim().toUpperCase());
+        pago.setRegistradoPor(usuario);
+        return convertirPago(pagoRepository.save(pago));
+    }
+
+    @Transactional(readOnly = true)
+    public ResumenPagosPedidoResponse obtenerPagos(Integer pedidoId) {
+        Pedido pedido = obtenerPedido(pedidoId);
+        List<PagoPedidoResponse> pagos = pagoRepository.findByPedidoIdOrderByFechaAsc(pedidoId)
+                .stream().map(this::convertirPago).toList();
+        BigDecimal totalPagado = pagoRepository.totalPagado(pedidoId);
+        BigDecimal saldo = pedido.getTotal().subtract(totalPagado).max(BigDecimal.ZERO);
+        return new ResumenPagosPedidoResponse(pedidoId, pedido.getTotal(), totalPagado, saldo,
+                pagosParcialesHabilitados(), pagos);
+    }
+
+    @Transactional
+    public IncidenciaEntregaResponse registrarIncidencia(Integer pedidoId, Integer envioId,
+                                                         String tipo, String descripcion, String username) {
+        if ((pedidoId == null && envioId == null) || (pedidoId != null && envioId != null)) {
+            throw new IllegalArgumentException("La incidencia debe asociarse a un pedido o a un envío, no a ambos.");
+        }
+        if (tipo == null || tipo.isBlank() || descripcion == null || descripcion.isBlank()) {
+            throw new IllegalArgumentException("El tipo y la descripción de la incidencia son obligatorios.");
+        }
+        Usuario usuario = usuarioRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("No se encontró el usuario de la sesión."));
+        IncidenciaEntrega incidencia = new IncidenciaEntrega();
+        if (pedidoId != null) incidencia.setPedido(obtenerPedido(pedidoId));
+        if (envioId != null) {
+            Envio envio = obtenerEnvio(envioId);
+            incidencia.setEnvio(envio);
+        }
+        incidencia.setTipo(tipo.trim().toUpperCase());
+        incidencia.setDescripcion(descripcion.trim());
+        incidencia.setRegistradoPor(usuario);
+        return convertirIncidencia(incidenciaRepository.save(incidencia));
+    }
+
+    @Transactional(readOnly = true)
+    public List<IncidenciaEntregaResponse> listarIncidencias() {
+        return incidenciaRepository.findAllByOrderByFechaDesc().stream().map(this::convertirIncidencia).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<IncidenciaEntregaResponse> listarIncidenciasPedido(Integer pedidoId) {
+        obtenerPedido(pedidoId);
+        return incidenciaRepository.findByPedidoIdOrderByFechaDesc(pedidoId).stream().map(this::convertirIncidencia).toList();
+    }
+
+    @Transactional
+    public boolean configurarPagosParciales(boolean habilitados) {
+        Configuracion setting = configuracionRepository.findById(CLAVE_PAGOS_PARCIALES).orElseGet(Configuracion::new);
+        setting.setClave(CLAVE_PAGOS_PARCIALES);
+        setting.setValor(Boolean.toString(habilitados));
+        configuracionRepository.save(setting);
+        return habilitados;
+    }
+
+    @Transactional(readOnly = true)
+    public boolean pagosParcialesHabilitados() {
+        return configuracionRepository.findById(CLAVE_PAGOS_PARCIALES)
+                .map(Configuracion::getValor)
+                .map(Boolean::parseBoolean)
+                .orElse(false);
+    }
+
+
+    @Transactional(readOnly = true)
+    public boolean repartidorTienePedido(Integer pedidoId, String username) {
+        Pedido pedido = obtenerPedido(pedidoId);
+        return pedido.getEnvio() != null && pedido.getEnvio().getRepartidor() != null
+                && username.equals(pedido.getEnvio().getRepartidor().getUsername());
+    }
+
+    @Transactional(readOnly = true)
+    public boolean repartidorTieneEnvio(Integer envioId, String username) {
+        Envio envio = obtenerEnvio(envioId);
+        return envio.getRepartidor() != null && username.equals(envio.getRepartidor().getUsername());
+    }
+
+    private Pedido obtenerPedido(Integer id) {
+        return pedidoRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado."));
+    }
+
+    private Envio obtenerEnvio(Integer id) {
+        return envioRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Envío no encontrado."));
+    }
+
+    private PagoPedidoResponse convertirPago(PagoPedido pago) {
+        return new PagoPedidoResponse(pago.getId(), pago.getImporte(), pago.getMetodo(), pago.getFecha(),
+                pago.getRegistradoPor() == null ? null : pago.getRegistradoPor().getNombre());
+    }
+
+    private IncidenciaEntregaResponse convertirIncidencia(IncidenciaEntrega i) {
+        return new IncidenciaEntregaResponse(i.getId(), i.getPedido() == null ? null : i.getPedido().getId(),
+                i.getEnvio() == null ? null : i.getEnvio().getId(), i.getTipo(), i.getDescripcion(), i.getFecha(),
+                i.getEstado(), i.getRegistradoPor() == null ? null : i.getRegistradoPor().getNombre());
+    }
+}

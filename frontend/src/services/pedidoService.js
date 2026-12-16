@@ -98,3 +98,34 @@ export async function eliminarPedido(id) {
     );
 
 }
+
+/** Cancela un pedido conservando su historial. */
+export async function cancelarPedido(id, motivo) {
+    return await post(`/pedidos/${id}/cancelar`, { motivo });
+}
+
+/** Registra un cobro individual del pedido. */
+export async function registrarPagoPedido(id, pago) {
+    return await post(`/pedidos/${id}/pagos`, pago);
+}
+
+/** Consulta pagos y saldo pendiente del pedido. */
+export async function obtenerPagosPedido(id) {
+    return await get(`/pedidos/${id}/pagos`);
+}
+
+/** Registra una incidencia vinculada al pedido. */
+export async function registrarIncidenciaPedido(id, incidencia) {
+    return await post(`/pedidos/${id}/incidencias`, incidencia);
+}
+
+/** Consulta incidencias vinculadas al pedido. */
+export async function obtenerIncidenciasPedido(id) {
+    return await get(`/pedidos/${id}/incidencias`);
+}
+
+
+/** Consulta si administración habilitó pagos parciales. */
+export async function obtenerConfiguracionPagosParciales() {
+    return await get("/operaciones/pagos-parciales");
+}

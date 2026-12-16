@@ -1,4 +1,4 @@
-import { get, put } from "./api";
+import { get, post, put } from "./api";
 
 
 /**
@@ -40,4 +40,10 @@ export function obtenerRepartidores() {
 /** Asigna un repartidor a un envío. */
 export function asignarRepartidor(envioId, repartidorId) {
     return put(`/envios/${envioId}/repartidor`, { repartidorId });
+}
+
+
+/** Registra una incidencia del envío. */
+export function registrarIncidenciaEnvio(envioId, incidencia) {
+    return post(`/envios/${envioId}/incidencias`, incidencia);
 }

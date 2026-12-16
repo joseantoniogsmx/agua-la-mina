@@ -20,7 +20,10 @@ import {
 } from "../../services/envioService";
 
 import {
-    marcarPedidoComoEntregado
+    marcarPedidoComoEntregado,
+    registrarPagoPedido,
+    obtenerConfiguracionPagosParciales,
+    registrarIncidenciaPedido
 } from "../../services/pedidoService";
 
 import "./Reparto.css";
@@ -206,6 +209,19 @@ export default function Reparto() {
 
     }, [puedeAsignarRepartidores]);
 
+
+    async function reportarIncidenciaPedido(pedido) {
+        const tipo = window.prompt("Tipo de incidencia (CLIENTE_AUSENTE, DIRECCION, PRODUCTO, PAGO, OTRO):", "OTRO");
+        if (!tipo || !tipo.trim()) return;
+        const descripcion = window.prompt("Describe lo ocurrido:");
+        if (!descripcion || !descripcion.trim()) return;
+        try {
+            await registrarIncidenciaPedido(pedido.id, { tipo: tipo.trim().toUpperCase(), descripcion: descripcion.trim() });
+            alert("Incidencia registrada en el historial del pedido.");
+        } catch (err) {
+            setError(err?.message || "No fue posible registrar la incidencia.");
+        }
+    }
 
     /*
      * ==========================================================
@@ -466,6 +482,32 @@ export default function Reparto() {
                 pedido.id
             );
 
+            // El cobro no se presume: se registra únicamente si el repartidor confirma que recibió dinero.
+            try {
+                const configuracionPagos = await obtenerConfiguracionPagosParciales();
+                let importe = null;
+                if (configuracionPagos?.habilitados) {
+                    const capturado = window.prompt(
+                        `Importe recibido para el pedido #${pedido.id}. Deja vacío si no hubo cobro:`,
+                        String(pedido.total ?? "")
+                    );
+                    if (capturado !== null && capturado.trim() !== "") importe = Number(capturado);
+                } else if (window.confirm(`¿Se recibió el pago completo de $${Number(pedido.total ?? 0).toFixed(2)}?`)) {
+                    importe = Number(pedido.total ?? 0);
+                }
+
+                if (importe !== null) {
+                    if (!Number.isFinite(importe) || importe <= 0) {
+                        throw new Error("El importe capturado no es válido.");
+                    }
+                    const metodo = window.prompt("Método de pago: EFECTIVO, TRANSFERENCIA o TARJETA", "EFECTIVO");
+                    if (metodo && metodo.trim()) {
+                        await registrarPagoPedido(pedido.id, { importe: String(importe), metodo: metodo.trim().toUpperCase() });
+                    }
+                }
+            } catch (errorPago) {
+                setError(`La entrega quedó registrada, pero no se pudo guardar el cobro: ${errorPago.message}`);
+            }
 
             /*
              * Volvemos a consultar el envío
@@ -491,10 +533,7 @@ export default function Reparto() {
              * deja de pertenecer a EN_RUTA.
              */
 
-            if (
-                envioActualizado.estado ===
-                "COMPLETADO"
-            ) {
+            if (["COMPLETADO", "CANCELADO"].includes(envioActualizado.estado)) {
 
                 setEnvios(
                     listaActual =>
@@ -1385,9 +1424,8 @@ export default function Reparto() {
                                     .map(
                                         (pedido, indice) => {
 
-                                            const entregado =
-                                                pedido.estado ===
-                                                "ENTREGADO";
+                                            const entregado = pedido.estado === "ENTREGADO";
+                                            const cancelado = pedido.estado === "CANCELADO";
 
 
                                             const numero =
@@ -1448,14 +1486,14 @@ export default function Reparto() {
                                                                     `pedido-reparto-estado ${
                                                                         entregado
                                                                             ? "pedido-reparto-estado-entregado"
-                                                                            : "pedido-reparto-estado-ruta"
+                                                                            : cancelado
+                                                                                ? "pedido-reparto-estado-cancelado"
+                                                                                : "pedido-reparto-estado-ruta"
                                                                     }`
                                                                 }
                                                             >
                                                                 {
-                                                                    entregado
-                                                                        ? "ENTREGADO"
-                                                                        : "EN RUTA"
+                                                                    entregado ? "ENTREGADO" : cancelado ? "CANCELADO" : "EN RUTA"
                                                                 }
                                                             </span>
 
@@ -1535,7 +1573,15 @@ export default function Reparto() {
                                                             </div>
 
 
-                                                            {!entregado && (
+                                                            <button
+                                                                type="button"
+                                                                className="btn-incidencia-pedido"
+                                                                onClick={() => reportarIncidenciaPedido(pedido)}
+                                                            >
+                                                                Registrar incidencia
+                                                            </button>
+
+                                                            {!entregado && !cancelado && (
 
                                                                 <button
                                                                     type="button"
@@ -1564,11 +1610,10 @@ export default function Reparto() {
 
 
                                                             {entregado && (
-
-                                                                <span className="pedido-entregado-confirmacion">
-                                                                    ✓ Pedido entregado
-                                                                </span>
-
+                                                                <span className="pedido-entregado-confirmacion">✓ Pedido entregado</span>
+                                                            )}
+                                                            {cancelado && (
+                                                                <span className="pedido-entregado-confirmacion">Pedido cancelado</span>
                                                             )}
 
                                                         </div>
