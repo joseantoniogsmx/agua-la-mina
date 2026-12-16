@@ -13,7 +13,8 @@ import {
     FaCog,
     FaTint,
     FaMapMarkerAlt,
-    FaClipboardList
+    FaClipboardList,
+    FaDollarSign
 } from "react-icons/fa";
 
 export default function Sidebar() {
@@ -51,17 +52,24 @@ export default function Sidebar() {
         },
 
         {
+            nombre: "Cobros",
+            ruta: "/cobros",
+            icono: <FaDollarSign />,
+            roles: ["ADMINISTRADOR", "CAJERO"]
+        },
+
+        {
             nombre: "Ruta",
             ruta: "/ruta",
             icono: <FaTruck />,
-            roles: ["REPARTIDOR"]
+            roles: ["ADMINISTRADOR", "CAJERO"]
         },
 
         {
             nombre: "Reparto",
             ruta: "/reparto",
             icono: <FaMapMarkerAlt />,
-            roles: ["REPARTIDOR"]
+            roles: ["ADMINISTRADOR", "CAJERO", "REPARTIDOR"]
         },
 
         {

@@ -91,6 +91,22 @@ public class OperacionPedidoService {
     }
 
     @Transactional(readOnly = true)
+    public List<PagoPedidoListadoResponse> listarPagos() {
+        return pagoRepository.findAllByOrderByFechaDesc().stream()
+                .map(pago -> new PagoPedidoListadoResponse(
+                        pago.getId(),
+                        pago.getPedido().getId(),
+                        pago.getPedido().getCliente() == null ? null : pago.getPedido().getCliente().getNombre(),
+                        pago.getPedido().getTotal(),
+                        pago.getImporte(),
+                        pago.getMetodo(),
+                        pago.getFecha(),
+                        pago.getRegistradoPor() == null ? null : pago.getRegistradoPor().getNombre()
+                ))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public ResumenPagosPedidoResponse obtenerPagos(Integer pedidoId) {
         Pedido pedido = obtenerPedido(pedidoId);
         List<PagoPedidoResponse> pagos = pagoRepository.findByPedidoIdOrderByFechaAsc(pedidoId)

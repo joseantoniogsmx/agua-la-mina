@@ -13,6 +13,7 @@ import Ruta from "../pages/Ruta/Ruta";
 import Reparto from "../pages/Reparto/Reparto";
 import Configuracion from "../pages/Configuracion/Configuracion";
 import Operaciones from "../pages/Operaciones/Operaciones";
+import Cobros from "../pages/Cobros/Cobros";
 import Login from "../pages/Login/Login";
 
 export default function AppRouter() {
@@ -66,24 +67,18 @@ export default function AppRouter() {
                                     element={<Pedidos />}
                                 />
 
+                                <Route path="/cobros" element={<Cobros />} />
+
                             </Route>
 
-                            {/* Módulos de REPARTIDOR */}
+                            {/* Generación de rutas: administración y caja */}
+                            <Route element={<ProtectedRoute roles={["ADMINISTRADOR", "CAJERO"]} />}>
+                                <Route path="/ruta" element={<Ruta />} />
+                            </Route>
 
-                            <Route element={
-                                <ProtectedRoute roles={["REPARTIDOR"]} />
-                            }>
-
-                                <Route
-                                    path="/ruta"
-                                    element={<Ruta />}
-                                />
-
-                                <Route
-                                    path="/reparto"
-                                    element={<Reparto />}
-                                />
-
+                            {/* Seguimiento de envíos: administración, caja y repartidor */}
+                            <Route element={<ProtectedRoute roles={["ADMINISTRADOR", "CAJERO", "REPARTIDOR"]} />}>
+                                <Route path="/reparto" element={<Reparto />} />
                             </Route>
 
                             {/* Configuración: solo administrador */}

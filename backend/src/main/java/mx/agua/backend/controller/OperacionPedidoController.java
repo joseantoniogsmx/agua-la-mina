@@ -89,6 +89,12 @@ public class OperacionPedidoController {
         return ResponseEntity.ok(incidencias);
     }
 
+    @GetMapping("/operaciones/pagos")
+    public ResponseEntity<?> todosLosPagos(Authentication auth) {
+        if (!puedeGestionar(auth)) return ResponseEntity.status(403).body("Solo administración o caja pueden consultar el historial general de cobros.");
+        return ResponseEntity.ok(operaciones.listarPagos());
+    }
+
     @GetMapping("/operaciones/pagos-parciales")
     public ResponseEntity<?> estadoPagosParciales(Authentication auth) {
         return ResponseEntity.ok(Map.of("habilitados", operaciones.pagosParcialesHabilitados()));

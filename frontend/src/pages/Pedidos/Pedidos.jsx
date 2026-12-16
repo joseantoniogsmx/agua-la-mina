@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import {
     obtenerPedidos,
@@ -18,6 +18,7 @@ import "./Pedidos.css";
 export default function Pedidos() {
 
     const navigate = useNavigate();
+    const location = useLocation();
 
 
     const [pedidos, setPedidos] =
@@ -309,6 +310,9 @@ export default function Pedidos() {
                                 pedidos={
                                     pedidos
                                 }
+
+                                filtroEstadoInicial={location.state?.estadoFiltro || "TODOS"}
+
 
                                 onActualizar={
                                     cargarInformacion

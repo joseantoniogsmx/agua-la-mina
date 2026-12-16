@@ -14,7 +14,8 @@ export default function PedidoTable({
     pedidos,
     onActualizar,
     onEditar,
-    onVerRuta
+    onVerRuta,
+    filtroEstadoInicial = "TODOS"
 }) {
 
     const { usuario } = useAuth();
@@ -31,6 +32,9 @@ export default function PedidoTable({
 
     const [fechaDesde, setFechaDesde] =
         useState("");
+
+    const [estadoFiltro, setEstadoFiltro] =
+        useState(filtroEstadoInicial);
 
     const [fechaHasta, setFechaHasta] =
         useState("");
@@ -76,6 +80,8 @@ export default function PedidoTable({
 
             .filter((pedido) => {
 
+                if (estadoFiltro !== "TODOS" && pedido.estado !== estadoFiltro) return false;
+
                 const fechaPedido =
                     obtenerFechaLocal(
                         pedido.fecha
@@ -116,7 +122,8 @@ export default function PedidoTable({
     }, [
         pedidos,
         fechaDesde,
-        fechaHasta
+        fechaHasta,
+        estadoFiltro
     ]);
 
 
@@ -152,13 +159,12 @@ export default function PedidoTable({
 
 
     useEffect(() => {
-
         setPaginaActual(1);
+    }, [fechaDesde, fechaHasta, estadoFiltro]);
 
-    }, [
-        fechaDesde,
-        fechaHasta
-    ]);
+    useEffect(() => {
+        setEstadoFiltro(filtroEstadoInicial);
+    }, [filtroEstadoInicial]);
 
 
     const indiceInicial =
@@ -296,7 +302,7 @@ export default function PedidoTable({
         setFechaDesde("");
 
         setFechaHasta("");
-
+        setEstadoFiltro("TODOS");
         setPaginaActual(1);
     }
 
@@ -343,6 +349,17 @@ export default function PedidoTable({
         <>
 
             <div className="pedido-filtros">
+
+                <div className="filtro-fecha">
+                    <label htmlFor="estado-pedido-filtro">Estado</label>
+                    <select id="estado-pedido-filtro" value={estadoFiltro} onChange={(e) => setEstadoFiltro(e.target.value)}>
+                        <option value="TODOS">Todos los estados</option>
+                        <option value="PENDIENTE">Pendientes</option>
+                        <option value="EN_RUTA">En ruta</option>
+                        <option value="ENTREGADO">Entregados</option>
+                        <option value="CANCELADO">Cancelados</option>
+                    </select>
+                </div>
 
                 <div className="filtro-fecha">
 
@@ -398,7 +415,8 @@ export default function PedidoTable({
                     onClick={limpiarFiltros}
                     disabled={
                         !fechaDesde &&
-                        !fechaHasta
+                        !fechaHasta &&
+                        estadoFiltro === "TODOS"
                     }
                 >
                     Limpiar filtros

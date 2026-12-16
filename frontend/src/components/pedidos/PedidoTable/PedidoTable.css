@@ -60,7 +60,8 @@
 }
 
 
-.filtro-fecha input {
+.filtro-fecha input,
+.filtro-fecha select {
 
     min-width: 170px;
 
@@ -89,7 +90,8 @@
 }
 
 
-.filtro-fecha input:focus {
+.filtro-fecha input:focus,
+.filtro-fecha select:focus {
 
     border-color: #0078b8;
 
@@ -340,7 +342,8 @@
     }
 
 
-    .filtro-fecha input {
+    .filtro-fecha input,
+    .filtro-fecha select {
 
         width: 100%;
 
