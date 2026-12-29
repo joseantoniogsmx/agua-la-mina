@@ -139,3 +139,7 @@
     background:#004A80;
 
 }
+/* Orden alfabético de clientes */
+.clientes-orden{display:flex;align-items:center;gap:8px;color:#475569;font-size:14px;font-weight:600}
+.clientes-orden select{min-height:44px;padding:0 12px;border:1px solid #d1d5db;border-radius:10px;background:#fff;color:#334155;font:inherit}
+@media(max-width:640px){.clientes-toolbar{display:flex;flex-direction:column;gap:10px}.clientes-toolbar .buscador,.clientes-orden,.clientes-orden select{width:100%;box-sizing:border-box}}

@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -90,9 +91,20 @@ public class OperacionPedidoController {
     }
 
     @GetMapping("/operaciones/pagos")
-    public ResponseEntity<?> todosLosPagos(Authentication auth) {
+    public ResponseEntity<?> todosLosPagos(
+            @RequestParam(required = false) String desde,
+            @RequestParam(required = false) String hasta,
+            Authentication auth) {
         if (!puedeGestionar(auth)) return ResponseEntity.status(403).body("Solo administración o caja pueden consultar el historial general de cobros.");
-        return ResponseEntity.ok(operaciones.listarPagos());
+        try {
+            if (desde == null && hasta == null) return ResponseEntity.ok(operaciones.listarPagos());
+            if (desde == null || hasta == null) return ResponseEntity.badRequest().body("Debes indicar ambas fechas: desde y hasta.");
+            return ResponseEntity.ok(operaciones.listarPagos(LocalDate.parse(desde), LocalDate.parse(hasta)));
+        } catch (java.time.format.DateTimeParseException ex) {
+            return ResponseEntity.badRequest().body("Las fechas deben tener el formato AAAA-MM-DD.");
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(ex.getMessage());
+        }
     }
 
     @GetMapping("/operaciones/pagos-parciales")

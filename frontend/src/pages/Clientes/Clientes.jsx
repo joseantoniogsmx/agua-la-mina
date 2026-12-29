@@ -20,6 +20,7 @@ export default function Clientes() {
     const [eliminando, setEliminando] = useState(false);
     const [clientes, setClientes] = useState([]);
     const [busqueda, setBusqueda] = useState("");
+    const [orden, setOrden] = useState("az");
     const [mostrarModal, setMostrarModal] = useState(false);
     const [clienteEditar, setClienteEditar] = useState(null);
     const [mostrarEliminar, setMostrarEliminar] = useState(false);
@@ -116,29 +117,24 @@ export default function Clientes() {
 
     const clientesFiltrados = useMemo(() => {
 
-        if (!busqueda) return clientes;
+        const filtro = busqueda.trim().toLocaleLowerCase("es-MX");
 
-        const filtro = busqueda.toLowerCase();
-
-        return clientes.filter(cliente =>
-
-            cliente.nombre?.toLowerCase().includes(filtro)
-
-            ||
-
-            cliente.alias?.toLowerCase().includes(filtro)
-
-            ||
-
-            cliente.telefono?.includes(busqueda)
-
-            ||
-
-            cliente.direccion?.toLowerCase().includes(filtro)
-
+        const resultado = !filtro ? [...clientes] : clientes.filter(cliente =>
+            cliente.nombre?.toLocaleLowerCase("es-MX").includes(filtro) ||
+            cliente.alias?.toLocaleLowerCase("es-MX").includes(filtro) ||
+            cliente.telefono?.includes(busqueda) ||
+            cliente.direccion?.toLocaleLowerCase("es-MX").includes(filtro)
         );
 
-    }, [clientes, busqueda]);
+        resultado.sort((a, b) => {
+            const comparacion = (a.nombre || "").localeCompare(
+                b.nombre || "", "es", { sensitivity: "base", numeric: true }
+            );
+            return orden === "za" ? -comparacion : comparacion;
+        });
+        return resultado;
+
+    }, [clientes, busqueda, orden]);
 
     function direccionCorta(cliente) {
 
@@ -199,6 +195,14 @@ export default function Clientes() {
                         setBusqueda(e.target.value)
                     }
                 />
+
+                <label className="clientes-orden">
+                    Ordenar:
+                    <select value={orden} onChange={(e) => setOrden(e.target.value)}>
+                        <option value="az">Nombre: A a Z</option>
+                        <option value="za">Nombre: Z a A</option>
+                    </select>
+                </label>
 
             </div>
 

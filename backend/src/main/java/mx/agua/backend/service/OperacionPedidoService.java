@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -98,7 +99,27 @@ public class OperacionPedidoService {
 
     @Transactional(readOnly = true)
     public List<PagoPedidoListadoResponse> listarPagos() {
-        return pagoRepository.findAllByOrderByFechaDesc().stream()
+        return convertirListadoPagos(pagoRepository.findAllByOrderByFechaDesc());
+    }
+
+    @Transactional(readOnly = true)
+    public List<PagoPedidoListadoResponse> listarPagos(LocalDate desde, LocalDate hasta) {
+        if (desde == null || hasta == null) {
+            throw new IllegalArgumentException("Debes indicar la fecha inicial y final.");
+        }
+        if (hasta.isBefore(desde)) {
+            throw new IllegalArgumentException("La fecha final no puede ser anterior a la inicial.");
+        }
+        // El límite superior exclusivo incluye todos los cobros del último día.
+        LocalDateTime inicio = desde.atStartOfDay();
+        LocalDateTime finExclusivo = hasta.plusDays(1).atStartOfDay();
+        return convertirListadoPagos(
+                pagoRepository.findByFechaGreaterThanEqualAndFechaLessThanOrderByFechaDesc(inicio, finExclusivo)
+        );
+    }
+
+    private List<PagoPedidoListadoResponse> convertirListadoPagos(List<PagoPedido> pagos) {
+        return pagos.stream()
                 .map(pago -> new PagoPedidoListadoResponse(
                         pago.getId(),
                         pago.getPedido().getId(),

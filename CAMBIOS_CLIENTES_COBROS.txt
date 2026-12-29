@@ -1,0 +1,7 @@
+
+
+AJUSTES INCLUIDOS EN ESTA ENTREGA
+- Clientes: orden alfabético A-Z predeterminado y opción Z-A; la búsqueda se conserva.
+- Cobros: filtros por día, semana (lunes a domingo), mes, rango personalizado y todos los movimientos.
+- El filtro de cobros consulta el backend y PostgreSQL mediante parámetros desde/hasta; el límite final incluye todo el último día.
+- No se agregan ni modifican tablas o columnas de la base de datos.
